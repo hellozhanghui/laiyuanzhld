@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>保定市2026年物联网开门红方案</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts for a modern look -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;700;900&display=swap" rel="stylesheet">
+
+    <!-- Embedded Vibrant Palette Name: "Electric Future & High Energy" -->
+    <!--
+        Palette Hex Codes Used:
+        Background: #f0f4f8 (Light Blue Gray)
+        Primary Dark: #0f172a (Slate 900)
+        Primary Vibrant: #2563eb (Royal Blue)
+        Accent Cyan: #06b6d4 (Cyan 500)
+        Accent Orange: #f97316 (Orange 500) - For "Open Door Red" highlights
+        Card Bg: #ffffff
+    -->
+
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+
+        /* Chart Container Styling Rules - Strictly Enforced */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px; /* Max width constraint */
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px; /* Base height */
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        /* Custom Utilities for "No SVG" Graphics */
+        .step-arrow {
+            font-size: 2rem;
+            color: #cbd5e1;
+            line-height: 1;
+        }
+        @media (min-width: 768px) {
+            .step-arrow {
+                transform: rotate(-90deg); /* Point down on mobile, right on desktop? No, logic handled in HTML grid */
+            }
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #2563eb, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .highlight-card {
+            border-left: 5px solid #f97316;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Navigation / Header -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-tight">
+                <span class="text-orange-500">2026</span> 保定联通物联网<span class="text-cyan-400">开门红</span>方案
+            </h1>
+            <div class="hidden md:block text-sm text-gray-400">
+                格物致新 · 挂图作战 · 结果导向
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 space-y-12">
+
+        <!-- SECTION 1: Strategic Overview (Hook) -->
+        <section>
+            <div class="text-center mb-10">
+                <h2 class="text-4xl md:text-5xl font-black mb-4 text-slate-800">冲刺2026：构建“连接+数据”双核心</h2>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed">
+                    基于2026年收入路径规划，保定市将聚焦<b>车联网、工业互联网、智慧城市</b>三大主战场。
+                    通过“一客一策”与“挂图作战”，实现从单纯连接向数据资产运营的转型。
+                    <br>
+                    <span class="font-bold text-orange-600">首季目标：连接收入4200万，新增连接超10万。</span>
+                </p>
+            </div>
+
+            <!-- Big Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-blue-600 text-center">
+                    <div class="text-sm text-gray-500 font-bold uppercase tracking-wider">2026年总连接目标</div>
+                    <div class="text-5xl font-black text-blue-700 mt-2">155<span class="text-2xl text-gray-600">万+</span></div>
+                    <p class="mt-2 text-sm text-gray-600">含车联网、通用流量及行业应用</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-cyan-500 text-center">
+                    <div class="text-sm text-gray-500 font-bold uppercase tracking-wider">5G专网标品销量</div>
+                    <div class="text-5xl font-black text-cyan-600 mt-2">310<span class="text-2xl text-gray-600">台</span></div>
+                    <p class="mt-2 text-sm text-gray-600">聚焦工业数采与金融备网</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-orange-500 text-center">
+                    <div class="text-sm text-gray-500 font-bold uppercase tracking-wider">物联网总收入目标</div>
+                    <div class="text-5xl font-black text-orange-600 mt-2">5388<span class="text-2xl text-gray-600">万元</span></div>
+                    <p class="mt-2 text-sm text-gray-600">其中5G业务收入占比显著提升</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: Market Landscape Analysis -->
+        <section class="bg-white rounded-2xl shadow-lg p-8">
+            <div class="border-b border-gray-200 pb-4 mb-6">
+                <h3 class="text-2xl font-bold text-slate-800 flex items-center">
+                    <span class="text-2xl mr-2">📊</span> 业务全景与市场细分
+                </h3>
+                <p class="text-gray-600 mt-2">
+                    通过对交通、城市、农业、医疗四大板块的深度挖掘，明确了2026年的增量来源。
+                    交通运输（车联网）是绝对的主力军，占据了连接数的半壁江山。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <!-- Chart 1: Connection Composition -->
+                <div class="flex flex-col">
+                    <div class="chart-container">
+                        <canvas id="sectorChart"></canvas>
+                    </div>
+                    <div class="mt-4 bg-blue-50 p-4 rounded-lg border border-blue-100">
+                        <h4 class="font-bold text-blue-800 text-sm">💡 数据洞察</h4>
+                        <p class="text-sm text-blue-700 mt-1">
+                            <b>交通运输 (40%)</b>：依托长城汽车等头部企业，目标新增62万连接。<br>
+                            <b>通用流量 (32%)</b>：Mifi/CPE等成本敏感型业务，需获取优惠资费。<br>
+                            <b>城市治理 (21%)</b>：智慧路灯、电力卡，依托政务资源。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Revenue vs Growth -->
+                <div class="flex flex-col">
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                    <div class="mt-4 bg-orange-50 p-4 rounded-lg border border-orange-100">
+                        <h4 class="font-bold text-orange-800 text-sm">🎯 收入攻坚</h4>
+                        <p class="text-sm text-orange-700 mt-1">
+                            物联网连接收入目标5388万，5G专网及应用收入目标2600万。
+                            特别强调<b>5G+工业互联网</b>的高价值转化，单项收入预计达1500万。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: "Wall Chart Combat" - Operational Roadmap -->
+        <section>
+            <div class="mb-8">
+                <h3 class="text-3xl font-bold text-slate-900 flex items-center">
+                    <span class="text-3xl mr-3">🛡️</span> 挂图作战：全流程闭环管理
+                </h3>
+                <p class="text-gray-600 mt-3 max-w-4xl">
+                    针对物联网业务分散、长尾的特点，建立<b>“五步走”</b>标准化作战流程。
+                    从商机挖掘到订单落地，每个环节设定明确的交付物与责任人，确保过程可控，结果必达。
+                </p>
+            </div>
+
+            <!-- Process Flow Visualization (HTML/Tailwind - No SVG/Mermaid) -->
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-10 relative">
+
+                <!-- Step 1 -->
+                <div class="bg-white p-5 rounded-lg shadow border-t-4 border-gray-400 relative group hover:-translate-y-1 transition-transform duration-300">
+                    <div class="absolute -right-3 top-1/2 transform -translate-y-1/2 hidden md:block z-10">
+                        <span class="text-2xl text-gray-300 font-bold">→</span>
+                    </div>
+                    <div class="text-4xl mb-3">🔍</div>
+                    <h4 class="font-bold text-lg mb-2">1. 商机挖掘</h4>
+                    <ul class="text-xs text-gray-600 space-y-1 list-disc pl-4">
+                        <li>排查285家前装客户</li>
+                        <li>网格经理全覆盖走访</li>
+                        <li>重点：医院、工厂</li>
+                    </ul>
+                    <div class="mt-3 pt-2 border-t border-gray-100 text-xs font-bold text-blue-600">
+                        交付：潜在客户清单
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="bg-white p-5 rounded-lg shadow border-t-4 border-blue-400 relative group hover:-translate-y-1 transition-transform duration-300">
+                    <div class="absolute -right-3 top-1/2 transform -translate-y-1/2 hidden md:block z-10">
+                        <span class="text-2xl text-gray-300 font-bold">→</span>
+                    </div>
+                    <div class="text-4xl mb-3">📡</div>
+                    <h4 class="font-bold text-lg mb-2">2. 精准派单</h4>
+                    <ul class="text-xs text-gray-600 space-y-1 list-disc pl-4">
+                        <li>产互分公司汇总</li>
+                        <li>分级分类定责</li>
+                        <li>按周跟进进度</li>
+                    </ul>
+                    <div class="mt-3 pt-2 border-t border-gray-100 text-xs font-bold text-blue-600">
+                        交付：派单台账
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="bg-white p-5 rounded-lg shadow border-t-4 border-cyan-400 relative group hover:-translate-y-1 transition-transform duration-300">
+                    <div class="absolute -right-3 top-1/2 transform -translate-y-1/2 hidden md:block z-10">
+                        <span class="text-2xl text-gray-300 font-bold">→</span>
+                    </div>
+                    <div class="text-4xl mb-3">🏃</div>
+                    <h4 class="font-bold text-lg mb-2">3. 协同走访</h4>
+                    <ul class="text-xs text-gray-600 space-y-1 list-disc pl-4">
+                        <li>技术+经理双驱动</li>
+                        <li>深入调研场景需求</li>
+                        <li>专家驻点支撑</li>
+                    </ul>
+                    <div class="mt-3 pt-2 border-t border-gray-100 text-xs font-bold text-blue-600">
+                        交付：调研报告
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="bg-white p-5 rounded-lg shadow border-t-4 border-indigo-500 relative group hover:-translate-y-1 transition-transform duration-300">
+                    <div class="absolute -right-3 top-1/2 transform -translate-y-1/2 hidden md:block z-10">
+                        <span class="text-2xl text-gray-300 font-bold">→</span>
+                    </div>
+                    <div class="text-4xl mb-3">📝</div>
+                    <h4 class="font-bold text-lg mb-2">4. 方案成型</h4>
+                    <ul class="text-xs text-gray-600 space-y-1 list-disc pl-4">
+                        <li>一客一策/一事一议</li>
+                        <li>适配专项资费</li>
+                        <li>五融评审(如需)</li>
+                    </ul>
+                    <div class="mt-3 pt-2 border-t border-gray-100 text-xs font-bold text-blue-600">
+                        交付：解决方案书
+                    </div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="bg-white p-5 rounded-lg shadow border-t-4 border-orange-500 relative group hover:-translate-y-1 transition-transform duration-300">
+                    <div class="text-4xl mb-3">✅</div>
+                    <h4 class="font-bold text-lg mb-2">5. 订单落地</h4>
+                    <ul class="text-xs text-gray-600 space-y-1 list-disc pl-4">
+                        <li>开通绿色通道</li>
+                        <li>中台下单/CBSS录入</li>
+                        <li>确保100%计收</li>
+                    </ul>
+                    <div class="mt-3 pt-2 border-t border-gray-100 text-xs font-bold text-blue-600">
+                        交付：收入/合同
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: Product Strategy & Deep Dive -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+            <!-- Product A: 5G Private Networks -->
+            <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                <div class="bg-slate-800 p-4">
+                    <h3 class="text-white text-xl font-bold flex items-center">
+                        <span class="mr-2">🏭</span> 5G专网：工业互联新引擎
+                    </h3>
+                </div>
+                <div class="p-6">
+                    <p class="text-gray-600 text-sm mb-4">
+                        <b>核心策略：</b>聚焦工业、商企网格，突破“宽带盲点”与“数据采集”场景。
+                        重点攻坚长城汽车、长安汽车、易县金山矿业等标杆项目。
+                    </p>
+
+                    <!-- Nested Chart for 5G Targets -->
+                    <div class="chart-container" style="height: 250px;">
+                        <canvas id="privateNetChart"></canvas>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-2 gap-4">
+                        <div class="bg-gray-50 p-3 rounded border border-gray-200">
+                            <div class="text-xs text-gray-500">标品销量目标</div>
+                            <div class="text-xl font-bold text-slate-800">310 台</div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded border border-gray-200">
+                            <div class="text-xs text-gray-500">标品收入完成率</div>
+                            <div class="text-xl font-bold text-green-600">100%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product B: IoT Vertical Scenes -->
+            <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                <div class="bg-blue-700 p-4">
+                    <h3 class="text-white text-xl font-bold flex items-center">
+                        <span class="mr-2">🚗</span> 垂直行业：车联与医疗
+                    </h3>
+                </div>
+                <div class="p-6 space-y-4">
+                    <!-- Industry Card 1 -->
+                    <div class="highlight-card bg-slate-50 p-4 rounded shadow-sm">
+                        <h4 class="font-bold text-blue-800">车联网 (Transport)</h4>
+                        <p class="text-xs text-gray-600 mt-1 mb-2">
+                            <b>目标客户：</b>长城汽车、零部件厂商。<br>
+                            <b>动作：</b>完成5G专网测试验证（时延攻坚），适配资费。
+                        </p>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div class="bg-blue-600 h-2.5 rounded-full" style="width: 65%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs mt-1 text-gray-500">
+                            <span>当前：4188万收入</span>
+                            <span>目标：新增60万连接</span>
+                        </div>
+                    </div>
+
+                    <!-- Industry Card 2 -->
+                    <div class="highlight-card bg-slate-50 p-4 rounded shadow-sm" style="border-left-color: #06b6d4;">
+                        <h4 class="font-bold text-cyan-800">智慧医疗 (Healthcare)</h4>
+                        <p class="text-xs text-gray-600 mt-1 mb-2">
+                            <b>目标客户：</b>医疗设备商、县域医共体。<br>
+                            <b>动作：</b>融芯制造模组+卡全流程测试，批量订单绿色通道。
+                        </p>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div class="bg-cyan-500 h-2.5 rounded-full" style="width: 40%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs mt-1 text-gray-500">
+                            <span>排查：285家客户</span>
+                            <span>目标：新增10万套/年</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: Deliverables & Standards Matrix -->
+        <section class="bg-white rounded-2xl shadow-lg p-8">
+            <h3 class="text-2xl font-bold text-slate-800 mb-6 flex items-center">
+                <span class="text-2xl mr-2">📋</span> 阶段标准动作与交付物清单
+            </h3>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left text-gray-600 border border-gray-200 rounded-lg">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 border-b">阶段</th>
+                            <th scope="col" class="px-6 py-3 border-b">关键动作 (Action)</th>
+                            <th scope="col" class="px-6 py-3 border-b">责任部门</th>
+                            <th scope="col" class="px-6 py-3 border-b">核心交付物 (Deliverable)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="bg-white border-b hover:bg-gray-50">
+                            <td class="px-6 py-4 font-bold text-blue-600">1. 准备/摸排</td>
+                            <td class="px-6 py-4">全区县片区医院、养老机构、工厂全覆盖走访；12月底前完成存量客户对接。</td>
+                            <td class="px-6 py-4">营销单位、工互中心</td>
+                            <td class="px-6 py-4"><span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">潜在商机清单</span></td>
+                        </tr>
+                        <tr class="bg-white border-b hover:bg-gray-50">
+                            <td class="px-6 py-4 font-bold text-cyan-600">2. 方案/测试</td>
+                            <td class="px-6 py-4">针对高订单客户“一事一议”；长城5G专网时延测试攻坚；融芯模组测试。</td>
+                            <td class="px-6 py-4">产互保定分公司、省分技术团队</td>
+                            <td class="px-6 py-4"><span class="bg-cyan-100 text-cyan-800 px-2 py-1 rounded text-xs">测试报告/定制资费案</span></td>
+                        </tr>
+                        <tr class="bg-white border-b hover:bg-gray-50">
+                            <td class="px-6 py-4 font-bold text-orange-600">3. 落地/迁转</td>
+                            <td class="px-6 py-4">人网VPDN转随行专网；物网4G转定向连接；开通批量订单绿色通道。</td>
+                            <td class="px-6 py-4">政企中心、交付团队</td>
+                            <td class="px-6 py-4"><span class="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs">业务受理单/首季收入</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center text-gray-400 text-sm py-8 border-t border-gray-200 mt-8">
+            <p>2026 保定物联网发展规划 | 聚焦·创新·协同·落地</p>
+        </footer>
+
+    </main>
+
+    <!-- JavaScript for Charts -->
+    <script>
+        // --- UTILITY: Label Splitter (Max 16 chars) ---
+        function splitLabel(str, maxLen = 16) {
+            if (str.length <= maxLen) return str;
+            const words = str.split(' ');
+            const lines = [];
+            let currentLine = words[0];
+
+            for (let i = 1; i < words.length; i++) {
+                if ((currentLine + ' ' + words[i]).length <= maxLen) {
+                    currentLine += ' ' + words[i];
+                } else {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                }
+            }
+            lines.push(currentLine);
+            return lines;
+        }
+
+        // --- Common Tooltip Config for Multiline ---
+        const commonTooltip = {
+            callbacks: {
+                title: function(tooltipItems) {
+                    const item = tooltipItems[0];
+                    let label = item.chart.data.labels[item.dataIndex];
+                    if (Array.isArray(label)) {
+                        return label.join(' ');
+                    } else {
+                        return label;
+                    }
+                }
+            }
+        };
+
+        // --- CHART 1: Sector Composition (Doughnut) ---
+        const ctxSector = document.getElementById('sectorChart').getContext('2d');
+        const sectorLabels = ['交通运输 (IoV)', '通用流量 (Mifi/CPE)', '城市治理 (City)', '医疗健康 (Med)', '农业农村 (Ag)'];
+        const sectorData = [62, 50, 33.2, 5, 5]; // Data in "Ten Thousand" connections roughly scaled
+
+        new Chart(ctxSector, {
+            type: 'doughnut',
+            data: {
+                labels: sectorLabels.map(l => splitLabel(l)),
+                datasets: [{
+                    data: sectorData,
+                    backgroundColor: [
+                        '#2563eb', // Blue
+                        '#60a5fa', // Light Blue
+                        '#06b6d4', // Cyan
+                        '#f97316', // Orange
+                        '#10b981'  // Emerald for Ag
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right' },
+                    tooltip: commonTooltip,
+                    title: {
+                        display: true,
+                        text: '2026年连接数分行业构成 (万户)',
+                        font: { size: 16 }
+                    }
+                }
+            }
+        });
+
+        // --- CHART 2: Revenue Targets (Bar) ---
+        const ctxRevenue = document.getElementById('revenueChart').getContext('2d');
+
+        new Chart(ctxRevenue, {
+            type: 'bar',
+            data: {
+                labels: ['物联网连接收入', '5G专网及应用', '5G+工业互联网单项'].map(l => splitLabel(l)),
+                datasets: [{
+                    label: '收入目标 (万元)',
+                    data: [5388, 2600, 1500],
+                    backgroundColor: [
+                        '#f97316', // Orange for main goal
+                        '#2563eb',
+                        '#06b6d4'
+                    ],
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: commonTooltip,
+                    title: {
+                        display: true,
+                        text: '2026年核心收入目标分解',
+                        font: { size: 16 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#e2e8f0' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // --- CHART 3: 5G Private Network Targets (Pie - simple) ---
+        const ctxPrivate = document.getElementById('privateNetChart').getContext('2d');
+
+        new Chart(ctxPrivate, {
+            type: 'pie',
+            data: {
+                labels: ['制造企业 (GWM/Changan)', '能源/矿山', '其他 (医疗/政务)'].map(l => splitLabel(l)),
+                datasets: [{
+                    data: [60, 25, 15], // Estimated percentages based on focus areas
+                    backgroundColor: [
+                        '#1e3a8a', // Dark Blue
+                        '#f97316', // Orange
+                        '#94a3b8'  // Gray
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: commonTooltip,
+                    title: {
+                        display: true,
+                        text: '5G专网重点场景分布估算',
+                        font: { size: 14 }
+                    }
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>

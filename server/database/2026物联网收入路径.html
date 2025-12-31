@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>保定联通2026年物联网及5G发展规划</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+
+    <!-- Palette: "Vibrant Tech Blue"
+         Primary: #2563EB (Blue 600)
+         Secondary: #0EA5E9 (Sky 500)
+         Accent: #F59E0B (Amber 500)
+         Success: #10B981 (Emerald 500)
+         Dark: #1E293B (Slate 800)
+    -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans SC', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#0f172a',
+                            primary: '#2563EB',
+                            secondary: '#0EA5E9',
+                            accent: '#F59E0B',
+                            light: '#F8FAFC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Chart Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        /* Flow Chart Steps */
+        .step-card {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .step-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .step-connector {
+            position: absolute;
+            left: 50%;
+            bottom: -2rem;
+            width: 2px;
+            height: 2rem;
+            background-color: #cbd5e1;
+            transform: translateX(-50%);
+            z-index: 0;
+        }
+        .step-arrow {
+            position: absolute;
+            left: 50%;
+            bottom: -2.2rem;
+            transform: translateX(-50%);
+            color: #cbd5e1;
+            z-index: 1;
+        }
+
+        /* Last child connector removal */
+        .step-container:last-child .step-connector,
+        .step-container:last-child .step-arrow {
+            display: none;
+        }
+
+        /* Milestone Timeline */
+        .milestone-item {
+            position: relative;
+            padding-left: 2rem;
+            border-left: 3px solid #e2e8f0;
+            padding-bottom: 2rem;
+        }
+        .milestone-item::before {
+            content: '';
+            position: absolute;
+            left: -0.6rem;
+            top: 0;
+            width: 1.2rem;
+            height: 1.2rem;
+            border-radius: 50%;
+            background: #2563EB;
+            border: 3px solid white;
+        }
+        .milestone-item:last-child {
+            border-left: 3px solid transparent;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #2563EB, #0EA5E9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-network-wired text-brand-primary text-2xl"></i>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 leading-tight">保定联通 2026</h1>
+                    <p class="text-xs text-slate-500">物联网及5G发展规划 · 挂图作战</p>
+                </div>
+            </div>
+            <div class="hidden md:block text-xs font-medium text-brand-secondary bg-blue-50 px-3 py-1 rounded-full">
+                目标导向 · 过程管控
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 space-y-12">
+
+        <!-- SECTION 1: Strategic Goals (Map-based Combat) -->
+        <section>
+            <div class="flex items-center gap-2 mb-6">
+                <div class="w-1.5 h-8 bg-brand-accent rounded-full"></div>
+                <h2 class="text-2xl font-bold">作战目标：2026开门红</h2>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    <p class="text-sm text-slate-500 mb-1">首季连接收入</p>
+                    <div class="text-3xl font-black text-brand-primary">4200<span class="text-sm font-normal text-slate-400 ml-1">万</span></div>
+                    <div class="w-full bg-slate-100 h-1.5 mt-3 rounded-full overflow-hidden">
+                        <div class="bg-brand-primary h-full" style="width: 75%"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    <p class="text-sm text-slate-500 mb-1">物联网总连接目标</p>
+                    <div class="text-3xl font-black text-brand-secondary">150<span class="text-sm font-normal text-slate-400 ml-1">万+</span></div>
+                    <p class="text-xs text-slate-400 mt-2">包含通用、车联网、城市治理</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    <p class="text-sm text-slate-500 mb-1">5G专网收入目标</p>
+                    <div class="text-3xl font-black text-brand-accent">2600<span class="text-sm font-normal text-slate-400 ml-1">万</span></div>
+                    <p class="text-xs text-slate-400 mt-2">含5G+工业互联网</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    <p class="text-sm text-slate-500 mb-1">明星产品销量</p>
+                    <div class="text-3xl font-black text-emerald-500">3000<span class="text-sm font-normal text-slate-400 ml-1">户</span></div>
+                    <p class="text-xs text-slate-400 mt-2">部件连接包破零行动</p>
+                </div>
+            </div>
+
+            <!-- Revenue Composition Chart -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="font-bold text-slate-800 mb-4 border-b pb-2">收入构成规划</h3>
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h3 class="font-bold text-slate-800 mb-4 border-b pb-2">重点行业连接分布</h3>
+                    <div class="chart-container">
+                        <canvas id="industryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: Product Matrix (What are we selling?) -->
+        <section>
+            <div class="flex items-center gap-2 mb-6">
+                <div class="w-1.5 h-8 bg-brand-primary rounded-full"></div>
+                <h2 class="text-2xl font-bold">产品矩阵：扬帆升级</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Continuation -->
+                <div class="bg-slate-50 p-6 rounded-xl border-t-4 border-blue-500 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-slate-800">深耕延续</h3>
+                        <i class="fa-solid fa-tree text-blue-500"></i>
+                    </div>
+                    <p class="text-sm text-slate-600 mb-4">存量市场防守与份额提升，确保基本盘稳定。</p>
+                    <ul class="text-sm space-y-2">
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-blue-500 text-xs"></i> <span>电力升级：抢占份额</span></li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-blue-500 text-xs"></i> <span>公安感知：设备入网</span></li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-blue-500 text-xs"></i> <span>铁塔监控：签约抢盘</span></li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-blue-500 text-xs"></i> <span>医保终端：到期续约</span></li>
+                    </ul>
+                </div>
+
+                <!-- Backbone -->
+                <div class="bg-slate-50 p-6 rounded-xl border-t-4 border-sky-500 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-slate-800">突破中坚</h3>
+                        <i class="fa-solid fa-rocket text-sky-500"></i>
+                    </div>
+                    <p class="text-sm text-slate-600 mb-4">利用价格优势与5G技术，拓展头部客户。</p>
+                    <ul class="text-sm space-y-2">
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-500 text-xs"></i> <span>头部资费包：100万+规模</span></li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-500 text-xs"></i> <span>5G升级包：TOP20客户</span></li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-500 text-xs"></i> <span>视频监控：前装市场</span></li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-sky-500 text-xs"></i> <span>充电桩：新能源覆盖</span></li>
+                    </ul>
+                </div>
+
+                <!-- Star Products -->
+                <div class="bg-slate-50 p-6 rounded-xl border-t-4 border-amber-500 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-slate-800">点亮明星</h3>
+                        <i class="fa-solid fa-star text-amber-500"></i>
+                    </div>
+                    <p class="text-sm text-slate-600 mb-4">创新场景驱动，通过高价值产品破局。</p>
+                    <ul class="text-sm space-y-2">
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-500 text-xs"></i> <span>部件连接包：具身智能</span></li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-500 text-xs"></i> <span>全光融合包：企业内网光改</span></li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-500 text-xs"></i> <span>车辆后装：电子墨水屏</span></li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-500 text-xs"></i> <span>楼宇办公：无纸化应用</span></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: Customer Management Strategy (Stock vs Potential) -->
+        <section>
+            <div class="flex items-center gap-2 mb-6">
+                <div class="w-1.5 h-8 bg-brand-secondary rounded-full"></div>
+                <h2 class="text-2xl font-bold">客户管理：分类施策</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Strategy A: Stock Customers (Migration & Retention) -->
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <div class="bg-brand-primary p-4 text-white">
+                        <h3 class="font-bold text-lg"><i class="fa-solid fa-boxes-stacked mr-2"></i>存量客户管理</h3>
+                        <p class="text-blue-100 text-xs mt-1">目标：迁转、升级、防流失</p>
+                    </div>
+                    <div class="p-6 space-y-6">
+                        <div class="flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0 font-bold">01</div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">网络平滑迁转</h4>
+                                <p class="text-sm text-slate-500 mt-1">
+                                    <span class="block mb-1"><strong>人网VPDN ➔ 随行专网：</strong>核实业务信息，开通智网电路。</span>
+                                    <span class="block"><strong>物网4G ➔ 5G定向连接：</strong>终端摸排，备用卡订购。</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0 font-bold">02</div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">标杆客户攻坚 (长城汽车)</h4>
+                                <p class="text-sm text-slate-500 mt-1">
+                                    针对5G专网时延要求，成立省市联合技术攻关组。第一季度完成测试验证，确保4188万年均收入稳定。
+                                </p>
+                            </div>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                            <h5 class="text-xs font-bold text-blue-600 uppercase mb-2">激励政策</h5>
+                            <p class="text-sm text-slate-600">迁转后净增5G激活连接，享受 <span class="font-bold text-brand-accent">双倍ARPU值</span> 激励。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Strategy B: Potential Customers (Mining & Acquisition) -->
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <div class="bg-brand-secondary p-4 text-white">
+                        <h3 class="font-bold text-lg"><i class="fa-solid fa-magnifying-glass-chart mr-2"></i>潜在客户管理</h3>
+                        <p class="text-sky-100 text-xs mt-1">目标：挖掘、拓展、新签约</p>
+                    </div>
+                    <div class="p-6 space-y-6">
+                        <div class="flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-sky-100 flex items-center justify-center text-sky-600 shrink-0 font-bold">01</div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">清单制挂图作战</h4>
+                                <p class="text-sm text-slate-500 mt-1">
+                                    排查 <strong class="text-brand-primary">285家</strong> 前装市场客户（医疗、车企零部件）。建立“一客一策”档案。
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-sky-100 flex items-center justify-center text-sky-600 shrink-0 font-bold">02</div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">场景化精准营销</h4>
+                                <p class="text-sm text-slate-500 mt-1">
+                                    <span class="block mb-1"><strong>医疗：</strong>针对设备制造商推广CAT1连接（0.2元/月）。</span>
+                                    <span class="block"><strong>农业：</strong>RedCap传感卡 + 农业云平台（安国中药材溯源）。</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="bg-sky-50 p-4 rounded-lg border border-sky-100">
+                            <h5 class="text-xs font-bold text-sky-600 uppercase mb-2">过程管控</h5>
+                            <p class="text-sm text-slate-600">按周通报进度，落后单位实施 <span class="font-bold text-brand-accent">专家驻点帮扶</span>。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: Sales Process Flow -->
+        <section>
+            <div class="flex items-center gap-2 mb-6">
+                <div class="w-1.5 h-8 bg-brand-accent rounded-full"></div>
+                <h2 class="text-2xl font-bold">销售闭环流程</h2>
+            </div>
+
+            <!-- Horizontal Steps for Desktop / Vertical for Mobile -->
+            <div class="hidden md:flex justify-between items-start relative px-12 py-8 bg-white rounded-xl shadow-sm border border-slate-100">
+                <!-- Line connecting steps -->
+                <div class="absolute top-16 left-0 w-full h-1 bg-slate-100 z-0 transform -translate-y-1/2"></div>
+
+                <!-- Step 1 -->
+                <div class="relative z-10 flex flex-col items-center text-center w-1/5 group">
+                    <div class="w-16 h-16 rounded-full bg-white border-4 border-slate-200 flex items-center justify-center group-hover:border-brand-primary transition-colors shadow-sm mb-4">
+                        <i class="fa-solid fa-database text-xl text-slate-400 group-hover:text-brand-primary"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 mb-1">数据挖掘</h4>
+                    <p class="text-xs text-slate-500 px-2">筛选285家前装客户、存量VPDN清单</p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="relative z-10 flex flex-col items-center text-center w-1/5 group">
+                    <div class="w-16 h-16 rounded-full bg-white border-4 border-slate-200 flex items-center justify-center group-hover:border-brand-primary transition-colors shadow-sm mb-4">
+                        <i class="fa-solid fa-share-from-square text-xl text-slate-400 group-hover:text-brand-primary"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 mb-1">精准派单</h4>
+                    <p class="text-xs text-slate-500 px-2">通过政企中台下发至区县网格经理</p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="relative z-10 flex flex-col items-center text-center w-1/5 group">
+                    <div class="w-16 h-16 rounded-full bg-white border-4 border-slate-200 flex items-center justify-center group-hover:border-brand-primary transition-colors shadow-sm mb-4">
+                        <i class="fa-solid fa-user-group text-xl text-slate-400 group-hover:text-brand-primary"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 mb-1">协同陪访</h4>
+                    <p class="text-xs text-slate-500 px-2">市产互+区县经理，提供技术与方案支撑</p>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="relative z-10 flex flex-col items-center text-center w-1/5 group">
+                    <div class="w-16 h-16 rounded-full bg-white border-4 border-slate-200 flex items-center justify-center group-hover:border-brand-primary transition-colors shadow-sm mb-4">
+                        <i class="fa-solid fa-lightbulb text-xl text-slate-400 group-hover:text-brand-primary"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 mb-1">商机获取</h4>
+                    <p class="text-xs text-slate-500 px-2">明确需求类型、商机等级，录入系统</p>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="relative z-10 flex flex-col items-center text-center w-1/5 group">
+                    <div class="w-16 h-16 rounded-full bg-white border-4 border-brand-accent flex items-center justify-center shadow-md mb-4 bg-amber-50">
+                        <i class="fa-solid fa-file-signature text-xl text-brand-accent"></i>
+                    </div>
+                    <h4 class="font-bold text-brand-accent mb-1">销售落地</h4>
+                    <p class="text-xs text-slate-500 px-2">签订合同，开通测试，实现收入转化</p>
+                </div>
+            </div>
+
+            <!-- Mobile Vertical Steps -->
+            <div class="md:hidden space-y-4">
+                <div class="bg-white p-4 rounded-lg shadow-sm flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-database text-slate-500"></i></div>
+                    <div><h4 class="font-bold">1. 数据挖掘</h4><p class="text-xs text-slate-500">客户清单梳理</p></div>
+                </div>
+                <div class="flex justify-center"><i class="fa-solid fa-arrow-down text-slate-300"></i></div>
+                <div class="bg-white p-4 rounded-lg shadow-sm flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-share-from-square text-slate-500"></i></div>
+                    <div><h4 class="font-bold">2. 精准派单</h4><p class="text-xs text-slate-500">任务下达至网格</p></div>
+                </div>
+                <div class="flex justify-center"><i class="fa-solid fa-arrow-down text-slate-300"></i></div>
+                <div class="bg-white p-4 rounded-lg shadow-sm flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-user-group text-slate-500"></i></div>
+                    <div><h4 class="font-bold">3. 协同陪访</h4><p class="text-xs text-slate-500">专家支撑，上门拜访</p></div>
+                </div>
+                <div class="flex justify-center"><i class="fa-solid fa-arrow-down text-slate-300"></i></div>
+                <div class="bg-white p-4 rounded-lg shadow-sm flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-file-signature text-slate-500"></i></div>
+                    <div><h4 class="font-bold">4. 销售落地</h4><p class="text-xs text-slate-500">签约转化</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: Milestones & Cases -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Timeline -->
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h3 class="font-bold text-slate-800 mb-6 flex items-center gap-2">
+                    <i class="fa-regular fa-calendar-check text-brand-primary"></i> 里程碑规划 (2026 Q1)
+                </h3>
+                <div class="pl-2">
+                    <div class="milestone-item">
+                        <span class="text-xs font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded mb-2 inline-block">2025年12月底</span>
+                        <h4 class="font-bold text-slate-800">准备与对接</h4>
+                        <p class="text-sm text-slate-600 mt-1">完成全部存量客户对接，确定拟迁转用户清单。完成285家潜在客户排查。</p>
+                    </div>
+                    <div class="milestone-item">
+                        <span class="text-xs font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded mb-2 inline-block">2026年1月</span>
+                        <h4 class="font-bold text-slate-800">启动与攻坚</h4>
+                        <p class="text-sm text-slate-600 mt-1">长城汽车5G专网方案落地测试。启动“行业客户提速、商企市场起量”专项营销。</p>
+                    </div>
+                    <div class="milestone-item">
+                        <span class="text-xs font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded mb-2 inline-block">2026年3月底 (Q1)</span>
+                        <h4 class="font-bold text-slate-800">冲刺与达成</h4>
+                        <p class="text-sm text-slate-600 mt-1">连接收入突破4200万。全光融合发展50套。部件连接包销量破3000。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Success Cases -->
+            <div class="space-y-6">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-brand-accent"></i> 成功案例复制
+                </h3>
+
+                <div class="bg-gradient-to-r from-blue-600 to-blue-500 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="font-bold text-lg mb-1">安国中药材溯源</h4>
+                            <span class="text-xs bg-white/20 px-2 py-1 rounded backdrop-blur-sm">农业物联网</span>
+                        </div>
+                        <i class="fa-solid fa-leaf text-white/50 text-2xl"></i>
+                    </div>
+                    <p class="text-blue-100 text-sm mt-4 leading-relaxed">
+                        利用RedCap传感卡与云平台，实现种植、加工全流程溯源监控。
+                        <br><strong>复制方向：</strong>望都/博野农业监控项目。
+                    </p>
+                </div>
+
+                <div class="bg-gradient-to-r from-emerald-600 to-emerald-500 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="font-bold text-lg mb-1">涞源智慧路灯</h4>
+                            <span class="text-xs bg-white/20 px-2 py-1 rounded backdrop-blur-sm">城市治理</span>
+                        </div>
+                        <i class="fa-solid fa-lightbulb text-white/50 text-2xl"></i>
+                    </div>
+                    <p class="text-emerald-100 text-sm mt-4 leading-relaxed">
+                        通过NB-IoT/Cat1模组实现路灯单灯控制与能耗管理。
+                        <br><strong>复制方向：</strong>全市智慧井盖、市政设施监控。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-sm font-medium">保定联通政企客户营销中心 · 工业互联网中心</p>
+            <p class="text-xs mt-2 opacity-60">数据来源：2026年物联网及5G业务收入路径规划</p>
+        </div>
+    </footer>
+
+    <!-- Chart Logic -->
+    <script>
+        // Utilities
+        Chart.defaults.font.family = "'Noto Sans SC', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        function splitLabel(label) {
+            if (label.length <= 10) return label;
+            return label.match(/.{1,10}/g);
+        }
+
+        const commonTooltip = {
+            callbacks: {
+                title: function(context) {
+                    let label = context[0].label;
+                    return Array.isArray(label) ? label.join('') : label;
+                }
+            }
+        };
+
+        // Chart 1: Revenue Composition (Doughnut)
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['5G专网标品 (2600万)', '物联网连接 (5388万)', '5G+工业互联网 (1500万)'],
+                datasets: [{
+                    data: [2600, 5388, 1500],
+                    backgroundColor: ['#F59E0B', '#2563EB', '#10B981'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } },
+                    tooltip: commonTooltip
+                },
+                cutout: '60%'
+            }
+        });
+
+        // Chart 2: Industry Focus (Radar)
+        new Chart(document.getElementById('industryChart'), {
+            type: 'radar',
+            data: {
+                labels: ['交通运输', '城市治理', '农业农村', '医疗健康', '工业制造'],
+                datasets: [{
+                    label: '连接数目标 (万)',
+                    data: [62, 33.2, 5, 5, 10], // Data from CSVs
+                    backgroundColor: 'rgba(14, 165, 233, 0.2)',
+                    borderColor: '#0EA5E9',
+                    pointBackgroundColor: '#0EA5E9',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#0EA5E9'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: '#e2e8f0' },
+                        grid: { color: '#e2e8f0' },
+                        pointLabels: { font: { size: 12, weight: 'bold' } },
+                        ticks: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: commonTooltip
+                }
+            }
+        });
+    </script>
+</body>
+</html>

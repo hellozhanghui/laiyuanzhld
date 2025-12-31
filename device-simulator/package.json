@@ -1,0 +1,18 @@
+{
+  "name": "lantern-device-simulator",
+  "version": "1.0.0",
+  "description": "灯笼设备MQTT模拟器",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "keywords": ["mqtt", "device", "simulator", "lantern"],
+  "author": "System",
+  "license": "MIT",
+  "dependencies": {
+    "mqtt": "^5.3.4",
+    "electron": "^28.0.0"
+  }
+}
+

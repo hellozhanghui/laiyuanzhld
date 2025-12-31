@@ -1,0 +1,625 @@
+import express from 'express'
+import { db } from '../database/init.js'
+import { getChinaTimeISO, getChinaTime } from '../utils/timezone.js'
+
+const router = express.Router()
+
+// 确保表存在（只创建，不插入模拟业务数据）
+function ensureTables() {
+  db.serialize(() => {
+    db.run(`CREATE TABLE IF NOT EXISTS roads (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      area_id TEXT,
+      direction TEXT CHECK(direction IN ('N','S','E','W')),
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      updatedAt TEXT DEFAULT CURRENT_TIMESTAMP
+    )`)
+
+    db.run(`CREATE TABLE IF NOT EXISTS lantern_controllers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      road_id TEXT,
+      location TEXT,
+      device_type TEXT DEFAULT 'lantern',
+      controller_no TEXT,
+      operator_user_id TEXT,
+      operator_phone TEXT,
+      lat REAL,
+      lng REAL,
+      cloud_status TEXT DEFAULT 'offline' CHECK(cloud_status IN ('online','offline','fault')),
+      local_status TEXT DEFAULT 'offline' CHECK(local_status IN ('online','offline','fault')),
+      power_status TEXT CHECK(power_status IN ('on','off')),
+      last_online_at TEXT,
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      updatedAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (road_id) REFERENCES roads(id) ON DELETE SET NULL
+    )`)
+
+    // 添加缺失的列（如果不存在）
+    db.run(`ALTER TABLE lantern_controllers ADD COLUMN location TEXT`, () => {})
+    db.run(`ALTER TABLE lantern_controllers ADD COLUMN device_type TEXT DEFAULT 'lantern'`, () => {})
+    db.run(`ALTER TABLE lantern_controllers ADD COLUMN controller_no TEXT`, () => {})
+    db.run(`ALTER TABLE lantern_controllers ADD COLUMN operator_user_id TEXT`, () => {})
+    db.run(`ALTER TABLE lantern_controllers ADD COLUMN operator_phone TEXT`, () => {})
+    db.run(`ALTER TABLE lantern_controllers ADD COLUMN power_status TEXT`, () => {})
+
+    db.run(`CREATE TABLE IF NOT EXISTS poles (
+      id TEXT PRIMARY KEY,
+      road_id TEXT NOT NULL,
+      controller_id TEXT,
+      pole_no INTEGER NOT NULL,
+      side TEXT NOT NULL CHECK(side IN ('N','S','E','W')),
+      lat REAL,
+      lng REAL,
+      status TEXT DEFAULT 'normal' CHECK(status IN ('normal','offline','fault')),
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      updatedAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (road_id) REFERENCES roads(id) ON DELETE CASCADE,
+      FOREIGN KEY (controller_id) REFERENCES lantern_controllers(id) ON DELETE SET NULL
+    )`)
+
+    db.run(`CREATE TABLE IF NOT EXISTS controller_pole_bindings (
+      id TEXT PRIMARY KEY,
+      controller_id TEXT NOT NULL,
+      pole_id TEXT NOT NULL,
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(controller_id, pole_id),
+      FOREIGN KEY (controller_id) REFERENCES lantern_controllers(id) ON DELETE CASCADE,
+      FOREIGN KEY (pole_id) REFERENCES poles(id) ON DELETE CASCADE
+    )`)
+
+    db.run(`CREATE TABLE IF NOT EXISTS controller_logs (
+      id TEXT PRIMARY KEY,
+      controller_id TEXT NOT NULL,
+      at TEXT DEFAULT CURRENT_TIMESTAMP,
+      action TEXT NOT NULL CHECK(action IN ('on','off')),
+      operator TEXT,
+      response_ms INTEGER,
+      result TEXT,
+      FOREIGN KEY (controller_id) REFERENCES lantern_controllers(id) ON DELETE CASCADE
+    )`)
+
+    db.run(`CREATE TABLE IF NOT EXISTS lantern_groups (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      type TEXT CHECK(type IN ('area','road','landscape','custom')),
+      description TEXT,
+      status TEXT DEFAULT 'active' CHECK(status IN ('active','inactive')),
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      updatedAt TEXT DEFAULT CURRENT_TIMESTAMP
+    )`)
+
+    db.run(`CREATE TABLE IF NOT EXISTS lantern_group_poles (
+      id TEXT PRIMARY KEY,
+      group_id TEXT NOT NULL,
+      pole_id TEXT NOT NULL,
+      UNIQUE(group_id, pole_id),
+      FOREIGN KEY (group_id) REFERENCES lantern_groups(id) ON DELETE CASCADE,
+      FOREIGN KEY (pole_id) REFERENCES poles(id) ON DELETE CASCADE
+    )`)
+
+    db.run(`CREATE TABLE IF NOT EXISTS lantern_schedules (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      description TEXT,
+      status TEXT DEFAULT 'active' CHECK(status IN ('active','inactive')),
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      updatedAt TEXT DEFAULT CURRENT_TIMESTAMP
+    )`)
+
+    db.run(`CREATE TABLE IF NOT EXISTS lantern_schedule_rules (
+      id TEXT PRIMARY KEY,
+      schedule_id TEXT NOT NULL,
+      type TEXT CHECK(type IN ('daily','weekly','holiday','custom')),
+      start_time TEXT,
+      end_time TEXT,
+      brightness INTEGER CHECK(brightness >= 0 AND brightness <= 100),
+      color TEXT,
+      enabled INTEGER DEFAULT 1 CHECK(enabled IN (0,1)),
+      days_of_week TEXT,
+      start_date TEXT,
+      end_date TEXT,
+      description TEXT,
+      FOREIGN KEY (schedule_id) REFERENCES lantern_schedules(id) ON DELETE CASCADE
+    )`)
+
+    db.run(`CREATE TABLE IF NOT EXISTS lantern_scenes (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      description TEXT,
+      on_strategy TEXT,
+      off_strategy TEXT,
+      status TEXT DEFAULT 'active' CHECK(status IN ('active','inactive')),
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      updatedAt TEXT DEFAULT CURRENT_TIMESTAMP
+    )`)
+  })
+}
+
+ensureTables()
+
+// 确保道路存在（若不存在则创建一条，名称优先使用传入的 road_name，否则使用 road_id）
+function ensureRoadExists(roadId, roadName, callback) {
+  if (!roadId) return callback && callback()
+  const nameToUse = roadName && String(roadName).trim() ? String(roadName).trim() : String(roadId)
+  db.run(
+    `INSERT OR IGNORE INTO roads(id, name, updatedAt) VALUES(?, ?, CURRENT_TIMESTAMP)`,
+    [roadId, nameToUse],
+    () => {
+      // 忽略错误（如表结构不匹配或已存在），继续后续逻辑
+      callback && callback()
+    }
+  )
+}
+
+// 工具：方向与单双号校验（南/东=单号，北/西=双号）
+function isPoleNoValidBySide(side, poleNo) {
+  if (!['N','S','E','W'].includes(side)) return true
+  const isOdd = poleNo % 2 !== 0
+  if (side === 'S' || side === 'E') return isOdd
+  if (side === 'N' || side === 'W') return !isOdd
+  return true
+}
+
+// 列表查询：控制器（支持区域/道路/关键字分页）
+router.get('/controllers', (req, res) => {
+  const { page = 1, size = 10, roadId, areaId, keyword, id, deviceType } = req.query
+  const limit = parseInt(size)
+  const offset = (parseInt(page) - 1) * (limit || 1)
+  const where = []
+  const params = []
+  if (id) { where.push('c.id = ?'); params.push(id) }
+  if (roadId) { where.push('c.road_id = ?'); params.push(roadId) }
+  if (areaId) { where.push('r.area_id = ?'); params.push(areaId) }
+  if (keyword) { where.push('(c.name LIKE ? OR r.name LIKE ?)'); params.push(`%${keyword}%`, `%${keyword}%`) }
+  if (deviceType) { where.push('c.device_type = ?'); params.push(deviceType) }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
+
+  const baseSql = `SELECT c.*, r.name as road_name FROM lantern_controllers c
+               LEFT JOIN roads r ON c.road_id = r.id
+               ${whereSql}
+               ORDER BY c.updatedAt DESC`
+  const sql = limit === 0 ? baseSql : `${baseSql} LIMIT ? OFFSET ?`
+  const queryParams = limit === 0 ? params : [...params, limit, offset]
+  db.all(sql, queryParams, (err, rows) => {
+    if (err) return res.status(500).json({ success: false, message: err.message })
+    db.get(`SELECT COUNT(*) as total FROM lantern_controllers c LEFT JOIN roads r ON c.road_id = r.id ${whereSql}`, params, (e2, count) => {
+      if (e2) return res.status(500).json({ success: false, message: e2.message })
+      const total = count?.total || 0
+      res.json({ success: true, data: { list: rows || [], total, page: parseInt(page), size: limit === 0 ? total : limit } })
+    })
+  })
+})
+
+// 道路列表（含区域ID）
+router.get('/roads', (req, res) => {
+  const { areaId, keyword } = req.query
+  const where = []
+  const params = []
+  if (areaId) { where.push('area_id = ?'); params.push(areaId) }
+  if (keyword) { where.push('name LIKE ?'); params.push(`%${keyword}%`) }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
+  db.all(`SELECT id, name, area_id FROM roads ${whereSql} ORDER BY updatedAt DESC`, params, (err, rows) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, data: rows || [] })
+  })
+})
+
+// 区域列表（简单从 roads 聚合）
+router.get('/areas', (req, res) => {
+  db.all(`SELECT DISTINCT area_id as id FROM roads WHERE area_id IS NOT NULL ORDER BY area_id`, [], (err, rows) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, data: (rows || []).map(r => ({ id: r.id, name: r.id })) })
+  })
+})
+
+// 新增/编辑/删除 控制器
+router.post('/controllers', (req, res) => {
+  const { id, name, road_id, road_name, lat, lng, cloud_status, local_status, location } = req.body
+  if (!id || !name) return res.status(400).json({ success: false, message: 'id 与 name 必填' })
+  try { console.log('保存控制器入参:', { id, name, road_id, road_name, location, lat, lng, cloud_status, local_status }) } catch(_) {}
+
+  const doInsert = () => {
+    // 数值归一化，避免 0 被当作 falsy
+    const latVal = (lat === undefined || lat === null || Number.isNaN(Number(lat))) ? null : Number(lat)
+    const lngVal = (lng === undefined || lng === null || Number.isNaN(Number(lng))) ? null : Number(lng)
+    const sql = `INSERT OR REPLACE INTO lantern_controllers(id, name, road_id, location, lat, lng, cloud_status, local_status, updatedAt) VALUES(?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)`
+    db.run(sql, [id, name, road_id || null, (location && String(location).trim()) || (road_name && String(road_name).trim()) || null, latVal, lngVal, cloud_status || 'offline', local_status || 'offline'], function(err){
+      if (err) return res.status(500).json({ success:false, message: err.message })
+      // 回查存储结果
+      db.get(`SELECT id,name,road_id,lat,lng,location FROM lantern_controllers WHERE id = ?`, [id], (e2, row) => {
+        if (e2) return res.json({ success:true })
+        res.json({ success:true, data: row })
+      })
+    })
+  }
+
+  // 若携带 road_id，先确保对应道路存在，避免外键错误
+  if (road_id) {
+    ensureRoadExists(road_id, road_name, doInsert)
+  } else {
+    doInsert()
+  }
+})
+
+router.delete('/controllers/:id', (req, res) => {
+  db.run(`DELETE FROM lantern_controllers WHERE id = ?`, [req.params.id], function(err){
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, deleted: this.changes })
+  })
+})
+
+// 按ID查询控制器详情（便于前端调试模拟设备状态）
+router.get('/controllers/:id', (req, res) => {
+  db.get(`SELECT c.*, r.name as road_name FROM lantern_controllers c LEFT JOIN roads r ON c.road_id = r.id WHERE c.id = ?`, [req.params.id], (err, row) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    if (!row) return res.status(404).json({ success:false, message: '控制器不存在' })
+    res.json({ success:true, data: row })
+  })
+})
+
+// 控制器日志
+router.get('/controllers/:id/logs', (req, res) => {
+  const { page = 1, size = 10 } = req.query
+  const limit = parseInt(size)
+  const offset = (parseInt(page) - 1) * limit
+  db.all(`SELECT * FROM controller_logs WHERE controller_id = ? ORDER BY at DESC LIMIT ? OFFSET ?`, [req.params.id, limit, offset], (err, rows) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    db.get(`SELECT COUNT(*) as total FROM controller_logs WHERE controller_id = ?`, [req.params.id], (e2, count) => {
+      if (e2) return res.status(500).json({ success:false, message: e2.message })
+      res.json({ success:true, data: { list: rows || [], total: count?.total || 0, page: parseInt(page), size: limit } })
+    })
+  })
+})
+
+// 道路与灯杆查询（组合过滤）
+router.get('/poles', (req, res) => {
+  const { page = 1, size = 10, roadId, areaId, keyword } = req.query
+  const limit = parseInt(size)
+  const offset = (parseInt(page) - 1) * limit
+  const where = []
+  const params = []
+  if (roadId) { where.push('p.road_id = ?'); params.push(roadId) }
+  if (areaId) { where.push('r.area_id = ?'); params.push(areaId) }
+  if (keyword) { where.push('(p.pole_no LIKE ? OR r.name LIKE ?)'); params.push(`%${keyword}%`, `%${keyword}%`) }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
+  const sql = `SELECT p.*, r.name as road_name, c.name as controller_name FROM poles p
+               LEFT JOIN roads r ON p.road_id = r.id
+               LEFT JOIN lantern_controllers c ON p.controller_id = c.id
+               ${whereSql} ORDER BY p.updatedAt DESC LIMIT ? OFFSET ?`
+  db.all(sql, [...params, limit, offset], (err, rows) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    db.get(`SELECT COUNT(*) as total FROM poles p LEFT JOIN roads r ON p.road_id = r.id ${whereSql}`, params, (e2, count) => {
+      if (e2) return res.status(500).json({ success:false, message: e2.message })
+      res.json({ success:true, data: { list: rows || [], total: count?.total || 0, page: parseInt(page), size: limit } })
+    })
+  })
+})
+
+// 新增/编辑灯杆（含单双号规则校验）
+router.post('/poles', (req, res) => {
+  const { id, road_id, controller_id, pole_no, side, lat, lng, status, road_name } = req.body
+  if (!id || !road_id || !pole_no || !side) return res.status(400).json({ success:false, message: 'id/road_id/pole_no/side 必填' })
+  if (!isPoleNoValidBySide(side, parseInt(pole_no))) return res.status(400).json({ success:false, message: '灯杆编号与道路方位不匹配（南/东单号，北/西双号）' })
+
+  const doInsert = () => {
+    const sql = `INSERT OR REPLACE INTO poles(id, road_id, controller_id, pole_no, side, lat, lng, status, updatedAt) VALUES(?,?,?,?,?,?,?, ?, CURRENT_TIMESTAMP)`
+    db.run(sql, [id, road_id, controller_id || null, pole_no, side, lat || null, lng || null, status || 'normal'], function(err){
+      if (err) return res.status(500).json({ success:false, message: err.message })
+      res.json({ success:true })
+    })
+  }
+
+  // 确保 road_id 对应道路存在，避免外键错误
+  ensureRoadExists(road_id, road_name, doInsert)
+})
+
+// 绑定/解绑（控制器-灯杆）
+router.post('/bindings', (req, res) => {
+  const { id, controller_id, pole_id } = req.body
+  if (!id || !controller_id || !pole_id) return res.status(400).json({ success:false, message: 'id/controller_id/pole_id 必填' })
+  db.run(`INSERT OR IGNORE INTO controller_pole_bindings(id, controller_id, pole_id) VALUES(?,?,?)`, [id, controller_id, pole_id], function(err){
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true })
+  })
+})
+
+router.delete('/bindings', (req, res) => {
+  const { controller_id, pole_id } = req.query
+  if (!controller_id || !pole_id) return res.status(400).json({ success:false, message: 'controller_id 与 pole_id 必填' })
+  db.run(`DELETE FROM controller_pole_bindings WHERE controller_id = ? AND pole_id = ?`, [controller_id, pole_id], function(err){
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, deleted: this.changes })
+  })
+})
+
+// 分组/策略/场景的简化CRUD（列表）
+router.get('/groups', (req, res) => {
+  db.all(`SELECT * FROM lantern_groups ORDER BY updatedAt DESC`, [], (err, rows) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, data: rows || [] })
+  })
+})
+
+router.get('/schedules', (req, res) => {
+  db.all(`SELECT * FROM lantern_schedules ORDER BY updatedAt DESC`, [], (err, rows) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, data: rows || [] })
+  })
+})
+
+router.get('/schedules/:id/rules', (req, res) => {
+  db.all(`SELECT * FROM lantern_schedule_rules WHERE schedule_id = ? ORDER BY id`, [req.params.id], (err, rows) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, data: rows || [] })
+  })
+})
+
+router.get('/scenes', (req, res) => {
+  db.all(`SELECT * FROM lantern_scenes ORDER BY updatedAt DESC`, [], (err, rows) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, data: rows || [] })
+  })
+})
+
+// 控制接口（支持亮度、颜色等参数，兼容真实设备协议）
+router.post('/control', async (req, res) => {
+  const { ids = [], action = 'on', brightness, color, operator = 'admin' } = req.body
+  if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ success:false, message: 'ids 不能为空' })
+
+  const now = getChinaTime().valueOf()
+  const stmt = db.prepare(`INSERT INTO controller_logs(id, controller_id, at, action, operator, response_ms, result) VALUES(?,?,?,?,?,?,?)`)
+
+  // 记录日志
+  ids.forEach((id) => {
+    const logId = `${id}-${now}`
+    const resp = Math.floor(Math.random()*200)+50
+    const result = JSON.stringify({ action, brightness, color, timestamp: getChinaTimeISO() })
+    stmt.run([logId, id, getChinaTimeISO(), action, operator, resp, result])
+  })
+
+  stmt.finalize(async (err) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+
+    // 通过MQTT发送控制命令
+    const controlData = {
+      action,
+      brightness,
+      color,
+      operator
+    }
+
+    try {
+      // 检查设备类型并选择合适的MQTT服务
+      const deviceTypes = await getDeviceTypes(ids)
+      const results = []
+
+      for (const id of ids) {
+        const deviceType = deviceTypes[id] || 'simulator'
+
+        if (deviceType === 'real_device') {
+          // 使用真实设备MQTT服务
+          const realDeviceMqttService = (await import('../services/realDeviceMqttService.js')).default
+          const result = await realDeviceMqttService.sendControlCommand(id, controlData)
+          results.push(result)
+        } else {
+          // 使用模拟设备MQTT服务
+          const mqttService = (await import('../services/mqttService.js')).default
+          const result = await mqttService.sendControlCommand(id, controlData)
+          results.push(result)
+        }
+      }
+
+      const successCount = results.filter(r => r && r.success).length
+      console.log(`📤 混合设备控制命令发送结果: ${successCount}/${ids.length}`)
+      // 同步更新数据库中的开关状态
+      try {
+        const power = action === 'on' ? 'on' : 'off'
+        const placeholders = ids.map(() => '?').join(',')
+        db.run(
+          `UPDATE lantern_controllers SET power_status = ?, updatedAt = CURRENT_TIMESTAMP WHERE id IN (${placeholders})`,
+          [power, ...ids],
+          (e) => { if (e) console.error('更新power_status失败:', e?.message) }
+        )
+      } catch (e) {
+        console.error('批量更新power_status异常:', e?.message)
+      }
+      res.json({ success:true, message: `控制指令已发送到 ${ids.length} 个设备（成功: ${successCount}）` })
+    } catch (error) {
+      console.error(`❌ 发送控制命令失败:`, error.message)
+      res.json({ success:true, message: `控制指令已发送到 ${ids.length} 个设备（MQTT发送失败）` })
+    }
+  })
+})
+
+// 获取设备类型的辅助函数
+async function getDeviceTypes(deviceIds) {
+  return new Promise((resolve) => {
+    const deviceTypes = {}
+    let completed = 0
+
+    if (deviceIds.length === 0) {
+      resolve(deviceTypes)
+      return
+    }
+
+    deviceIds.forEach(id => {
+      db.get(`SELECT device_type FROM lantern_controllers WHERE id = ?`, [id], (err, row) => {
+        deviceTypes[id] = row?.device_type || 'simulator'
+        completed++
+
+        if (completed === deviceIds.length) {
+          resolve(deviceTypes)
+        }
+      })
+    })
+  })
+}
+
+// 计划任务管理
+router.post('/schedules', (req, res) => {
+  const { name, description, status = 'active' } = req.body
+  if (!name) return res.status(400).json({ success:false, message: 'name 必填' })
+  const id = `schedule_${Date.now()}`
+  const sql = `INSERT INTO lantern_schedules(id, name, description, status, updatedAt) VALUES(?,?,?,?,CURRENT_TIMESTAMP)`
+  db.run(sql, [id, name, description || '', status], function(err){
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, data: { id } })
+  })
+})
+
+router.put('/schedules/:id', (req, res) => {
+  const { name, description, status } = req.body
+  const updates = []
+  const params = []
+  if (name !== undefined) { updates.push('name = ?'); params.push(name) }
+  if (description !== undefined) { updates.push('description = ?'); params.push(description) }
+  if (status !== undefined) { updates.push('status = ?'); params.push(status) }
+  if (updates.length === 0) return res.status(400).json({ success:false, message: '没有要更新的字段' })
+  updates.push('updatedAt = CURRENT_TIMESTAMP')
+  params.push(req.params.id)
+  const sql = `UPDATE lantern_schedules SET ${updates.join(', ')} WHERE id = ?`
+  db.run(sql, params, function(err){
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, updated: this.changes })
+  })
+})
+
+router.delete('/schedules/:id', (req, res) => {
+  db.run(`DELETE FROM lantern_schedules WHERE id = ?`, [req.params.id], function(err){
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, deleted: this.changes })
+  })
+})
+
+// 真实设备专用接口
+router.post('/real-device/control', async (req, res) => {
+  const { deviceName, action = 'on', operator = 'admin' } = req.body
+  if (!deviceName) return res.status(400).json({ success:false, message: 'deviceName 不能为空' })
+
+  try {
+    // 导入真实设备MQTT服务
+    const realDeviceMqttService = (await import('../services/realDeviceMqttService.js')).default
+
+    const controlData = {
+      action,
+      operator
+    }
+
+    const result = await realDeviceMqttService.sendControlCommand(deviceName, controlData)
+    console.log(`📤 真实设备控制命令发送结果:`, result)
+
+    // 记录日志 - 先确保设备存在
+    const now = getChinaTime().valueOf()
+    const logId = `${deviceName}-${now}`
+    const resp = Math.floor(Math.random()*200)+50
+    const resultData = JSON.stringify({ action, timestamp: getChinaTimeISO() })
+
+    // 确保设备记录存在
+    db.run(
+      `INSERT OR IGNORE INTO lantern_controllers(id, name, cloud_status, local_status, device_type, updatedAt)
+       VALUES(?, ?, 'online', 'online', 'real_device', CURRENT_TIMESTAMP)`,
+      [deviceName, `真实设备_${deviceName}`],
+      (err) => {
+        if (err) {
+          console.error('插入真实设备记录失败:', err?.message)
+        }
+
+        // 插入日志记录
+        db.run(`INSERT INTO controller_logs(id, controller_id, at, action, operator, response_ms, result) VALUES(?,?,?,?,?,?,?)`,
+          [logId, deviceName, getChinaTimeISO(), action, operator, resp, resultData],
+          (logErr) => {
+            if (logErr) {
+              console.error('插入控制日志失败:', logErr?.message)
+            }
+          })
+      }
+    )
+
+    res.json({ success:true, message: `真实设备控制指令已发送到 ${deviceName}` })
+  } catch (error) {
+    console.error(`❌ 发送真实设备控制命令失败:`, error.message)
+    res.json({ success:false, message: `控制指令发送失败: ${error.message}` })
+  }
+})
+
+// 真实设备绑定接口：街道(location)、编号(controller_no)、运维人员(operator_user_id)、联系电话(operator_phone)
+router.post('/real-device/bind', async (req, res) => {
+  const { deviceName, location, controller_no, operator_user_id, operator_phone } = req.body || {}
+  if (!deviceName) return res.status(400).json({ success:false, message: 'deviceName 不能为空' })
+
+  const updates = []
+  const params = []
+  if (location !== undefined) { updates.push('location = ?'); params.push(location) }
+  if (controller_no !== undefined) { updates.push('controller_no = ?'); params.push(controller_no) }
+  if (operator_user_id !== undefined) { updates.push('operator_user_id = ?'); params.push(operator_user_id) }
+  if (operator_phone !== undefined) { updates.push('operator_phone = ?'); params.push(operator_phone) }
+  updates.push("updatedAt = CURRENT_TIMESTAMP")
+  params.push(deviceName)
+
+  const sql = `UPDATE lantern_controllers SET ${updates.join(', ')} WHERE id = ?`
+  db.run(sql, params, function(err){
+    if (err) return res.status(500).json({ success:false, message: err.message })
+    res.json({ success:true, updated: this.changes })
+  })
+})
+
+// OTA升级接口
+router.post('/real-device/ota', async (req, res) => {
+  const { deviceName, version = 'update', operator = 'admin' } = req.body
+  if (!deviceName) return res.status(400).json({ success:false, message: 'deviceName 不能为空' })
+
+  try {
+    // 导入真实设备MQTT服务
+    const realDeviceMqttService = (await import('../services/realDeviceMqttService.js')).default
+
+    const result = await realDeviceMqttService.sendOTACommand(deviceName, version)
+    console.log(`📤 真实设备OTA命令发送结果:`, result)
+
+    res.json({ success:true, message: `OTA升级指令已发送到 ${deviceName}` })
+  } catch (error) {
+    console.error(`❌ 发送真实设备OTA命令失败:`, error.message)
+    res.json({ success:false, message: `OTA升级指令发送失败: ${error.message}` })
+  }
+})
+
+// 查询真实设备状态
+router.post('/real-device/query', async (req, res) => {
+  const { deviceName, operator = 'admin' } = req.body
+  if (!deviceName) return res.status(400).json({ success:false, message: 'deviceName 不能为空' })
+
+  try {
+    // 导入真实设备MQTT服务
+    const realDeviceMqttService = (await import('../services/realDeviceMqttService.js')).default
+
+    const result = await realDeviceMqttService.queryDeviceStatus(deviceName)
+    console.log(`📤 真实设备状态查询结果:`, result)
+
+    res.json({ success:true, message: `状态查询指令已发送到 ${deviceName}` })
+  } catch (error) {
+    console.error(`❌ 查询真实设备状态失败:`, error.message)
+    res.json({ success:false, message: `状态查询失败: ${error.message}` })
+  }
+})
+
+// 获取设备类型统计
+router.get('/device-types', (req, res) => {
+  db.all(`SELECT device_type, COUNT(*) as count FROM lantern_controllers GROUP BY device_type`, [], (err, rows) => {
+    if (err) return res.status(500).json({ success:false, message: err.message })
+
+    const stats = {
+      total: 0,
+      byType: {}
+    }
+
+    rows.forEach(row => {
+      stats.byType[row.device_type] = row.count
+      stats.total += row.count
+    })
+
+    res.json({ success:true, data: stats })
+  })
+})
+
+export default router

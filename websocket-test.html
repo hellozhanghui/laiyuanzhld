@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket MQTT连接测试</title>
+    <script src="https://unpkg.com/mqtt@5.14.1/dist/mqtt.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+        .log { background: #000; color: #0f0; padding: 15px; border-radius: 4px; font-family: monospace; height: 400px; overflow-y: auto; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        .warning { background: #fff3cd; color: #856404; }
+        .connection-info { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+        .info-card { background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #007bff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 WebSocket MQTT连接测试</h1>
+
+        <div class="connection-info">
+            <div class="info-card">
+                <h4>📊 连接信息</h4>
+                <p><strong>目标服务器:</strong> 220.195.5.245:9001</p>
+                <p><strong>协议:</strong> WebSocket</p>
+                <p><strong>MQTT.js版本:</strong> <span id="mqttVersion">检测中...</span></p>
+            </div>
+            <div class="info-card">
+                <h4>🔧 测试状态</h4>
+                <p><strong>连接状态:</strong> <span id="connectionStatus">未连接</span></p>
+                <p><strong>最后测试:</strong> <span id="lastTest">未测试</span></p>
+                <p><strong>错误次数:</strong> <span id="errorCount">0</span></p>
+            </div>
+        </div>
+
+        <div class="status info" id="status">准备测试WebSocket连接...</div>
+
+        <button onclick="testWebSocketConnection()" id="connectBtn">🔌 测试WebSocket连接</button>
+        <button onclick="testPublish()" id="publishBtn" disabled>📤 发布消息</button>
+        <button onclick="testSubscribe()" id="subscribeBtn" disabled>📥 订阅主题</button>
+        <button onclick="disconnect()" id="disconnectBtn" disabled>❌ 断开连接</button>
+        <button onclick="clearLog()">🗑️ 清空日志</button>
+
+        <div class="log" id="log"></div>
+    </div>
+
+    <script>
+        let client = null;
+        let isConnected = false;
+        let errorCount = 0;
+
+        function log(message, type = 'info') {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            logElement.appendChild(logEntry);
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        function updateStatus(message, type) {
+            const statusElement = document.getElementById('status');
+            statusElement.textContent = message;
+            statusElement.className = `status ${type}`;
+        }
+
+        function updateConnectionStatus(status) {
+            document.getElementById('connectionStatus').textContent = status;
+        }
+
+        function updateLastTest() {
+            document.getElementById('lastTest').textContent = new Date().toLocaleTimeString();
+        }
+
+        function updateErrorCount() {
+            errorCount++;
+            document.getElementById('errorCount').textContent = errorCount;
+        }
+
+        function updateButtons() {
+            document.getElementById('connectBtn').disabled = isConnected;
+            document.getElementById('publishBtn').disabled = !isConnected;
+            document.getElementById('subscribeBtn').disabled = !isConnected;
+            document.getElementById('disconnectBtn').disabled = !isConnected;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        function testWebSocketConnection() {
+            const url = 'ws://220.195.5.245:9001';
+            const clientId = 'websocket_test_' + Date.now();
+
+            log(`🔌 开始测试WebSocket连接...`);
+            log(`🌐 连接地址: ${url}`);
+            log(`📋 客户端ID: ${clientId}`);
+            updateStatus('正在连接WebSocket...', 'info');
+            updateLastTest();
+
+            const options = {
+                clientId: clientId,
+                connectTimeout: 15000,
+                reconnectPeriod: 0,
+                keepalive: 60,
+                clean: true,
+                protocol: 'ws',
+                protocolVersion: 4
+            };
+
+            log(`⚙️ 连接选项: ${JSON.stringify(options, null, 2)}`);
+
+            try {
+                client = mqtt.connect(url, options);
+
+                client.on('connect', () => {
+                    isConnected = true;
+                    log('✅ WebSocket连接成功!', 'success');
+                    updateStatus('WebSocket连接成功', 'success');
+                    updateConnectionStatus('已连接');
+                    updateButtons();
+                });
+
+                client.on('error', (error) => {
+                    log(`❌ WebSocket连接错误: ${error.message}`, 'error');
+                    updateStatus(`WebSocket连接失败: ${error.message}`, 'error');
+                    updateConnectionStatus('连接失败');
+                    updateErrorCount();
+                    isConnected = false;
+                    updateButtons();
+                });
+
+                client.on('close', () => {
+                    log('🔌 WebSocket连接已关闭');
+                    updateStatus('WebSocket连接已关闭', 'info');
+                    updateConnectionStatus('已断开');
+                    isConnected = false;
+                    updateButtons();
+                });
+
+                client.on('message', (topic, message) => {
+                    log(`📨 收到消息: ${topic} -> ${message.toString()}`);
+                });
+
+                client.on('offline', () => {
+                    log('📴 WebSocket连接离线');
+                    updateStatus('WebSocket连接离线', 'warning');
+                    updateConnectionStatus('离线');
+                });
+
+            } catch (error) {
+                log(`❌ 创建WebSocket连接时出错: ${error.message}`, 'error');
+                updateStatus(`创建连接失败: ${error.message}`, 'error');
+                updateErrorCount();
+            }
+        }
+
+        function testPublish() {
+            if (!client || !isConnected) {
+                log('❌ 请先连接到WebSocket服务器');
+                return;
+            }
+
+            const topic = 'test/websocket';
+            const message = `WebSocket测试消息 ${new Date().toLocaleTimeString()}`;
+
+            try {
+                client.publish(topic, message, (error) => {
+                    if (error) {
+                        log(`❌ 发布消息失败: ${error.message}`, 'error');
+                    } else {
+                        log(`📤 消息发布成功: ${topic} -> ${message}`, 'success');
+                    }
+                });
+            } catch (error) {
+                log(`❌ 发布消息时出错: ${error.message}`, 'error');
+            }
+        }
+
+        function testSubscribe() {
+            if (!client || !isConnected) {
+                log('❌ 请先连接到WebSocket服务器');
+                return;
+            }
+
+            const topic = 'test/websocket';
+
+            try {
+                client.subscribe(topic, (error) => {
+                    if (error) {
+                        log(`❌ 订阅失败: ${error.message}`, 'error');
+                    } else {
+                        log(`📥 订阅成功: ${topic}`, 'success');
+                    }
+                });
+            } catch (error) {
+                log(`❌ 订阅时出错: ${error.message}`, 'error');
+            }
+        }
+
+        function disconnect() {
+            if (client) {
+                client.end();
+                client = null;
+                isConnected = false;
+                updateButtons();
+                log('🔌 主动断开WebSocket连接');
+            }
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            log('🚀 WebSocket MQTT测试工具已加载');
+            log(`📦 MQTT.js版本: ${mqtt.VERSION || '未知'}`);
+            log('💡 点击"测试WebSocket连接"开始测试');
+
+            // 更新MQTT版本显示
+            document.getElementById('mqttVersion').textContent = mqtt.VERSION || '未知';
+        });
+    </script>
+</body>
+</html>
+

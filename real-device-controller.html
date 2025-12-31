@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>真实设备控制器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+        }
+
+        .panel h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #48bb78;
+            box-shadow: 0 0 10px rgba(72, 187, 120, 0.5);
+        }
+
+        .status-offline {
+            background: #f56565;
+        }
+
+        .device-info {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+
+        .device-info h3 {
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .device-info p {
+            margin-bottom: 5px;
+            color: #4a5568;
+        }
+
+        .control-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .messages-panel {
+            grid-column: 1 / -1;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .message-item {
+            background: #f7fafc;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .message-time {
+            color: #718096;
+            font-size: 11px;
+        }
+
+        .message-topic {
+            color: #2b6cb0;
+            font-weight: 600;
+        }
+
+        .message-content {
+            color: #2d3748;
+            margin-top: 4px;
+            word-break: break-all;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .control-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 真实设备控制器</h1>
+            <p>基于MQTT协议的真实设备控制工具</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 设备信息面板 -->
+            <div class="panel">
+                <h2>📱 设备信息</h2>
+                <div class="device-info">
+                    <h3>设备详情</h3>
+                    <p><strong>设备ID:</strong> 861556073396078</p>
+                    <p><strong>设备名称:</strong> 真实灯笼设备</p>
+                    <p><strong>协议版本:</strong> things/10002</p>
+                    <p><strong>认证信息:</strong> admin / 123456</p>
+                    <p><strong>连接状态:</strong>
+                        <span class="status-indicator status-online"></span>
+                        <span id="deviceStatus">在线</span>
+                    </p>
+                </div>
+
+                <div class="form-group">
+                    <label for="deviceName">设备ID:</label>
+                    <input type="text" id="deviceName" value="861556073396078" placeholder="输入设备ID">
+                </div>
+
+                <div class="form-group">
+                    <label for="operator">操作员:</label>
+                    <input type="text" id="operator" value="admin" placeholder="操作员名称">
+                </div>
+            </div>
+
+            <!-- 控制面板 -->
+            <div class="panel">
+                <h2>🎛️ 设备控制</h2>
+
+                <div class="control-buttons">
+                    <button class="btn btn-success" id="turnOnBtn">开启设备</button>
+                    <button class="btn btn-danger" id="turnOffBtn">关闭设备</button>
+                    <button class="btn" id="queryBtn">查询状态</button>
+                    <button class="btn btn-warning" id="otaBtn">OTA升级</button>
+                </div>
+
+                <div class="form-group">
+                    <label for="otaVersion">OTA版本:</label>
+                    <input type="text" id="otaVersion" value="update" placeholder="升级版本号">
+                </div>
+            </div>
+
+            <!-- 消息日志面板 -->
+            <div class="panel messages-panel">
+                <h2>📨 操作日志</h2>
+                <div id="messagesContainer">
+                    <div class="message-item">
+                        <div class="message-time">等待操作...</div>
+                    </div>
+                </div>
+                <button class="btn" id="clearMessagesBtn">清空日志</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        const API_BASE = 'http://220.195.5.245:3005/api/lantern/real-device';
+        let deviceStatus = 'online';
+
+        // DOM元素
+        const elements = {
+            deviceName: document.getElementById('deviceName'),
+            operator: document.getElementById('operator'),
+            otaVersion: document.getElementById('otaVersion'),
+            deviceStatus: document.getElementById('deviceStatus'),
+            turnOnBtn: document.getElementById('turnOnBtn'),
+            turnOffBtn: document.getElementById('turnOffBtn'),
+            queryBtn: document.getElementById('queryBtn'),
+            otaBtn: document.getElementById('otaBtn'),
+            messagesContainer: document.getElementById('messagesContainer'),
+            clearMessagesBtn: document.getElementById('clearMessagesBtn')
+        };
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeEventListeners();
+            addMessage('系统', '初始化', '真实设备控制器已准备就绪', new Date().toISOString());
+        });
+
+        // 事件监听器
+        function initializeEventListeners() {
+            elements.turnOnBtn.addEventListener('click', () => controlDevice('on'));
+            elements.turnOffBtn.addEventListener('click', () => controlDevice('off'));
+            elements.queryBtn.addEventListener('click', queryDevice);
+            elements.otaBtn.addEventListener('click', otaDevice);
+            elements.clearMessagesBtn.addEventListener('click', clearMessages);
+        }
+
+        // 控制设备
+        async function controlDevice(action) {
+            const deviceName = elements.deviceName.value;
+            const operator = elements.operator.value;
+
+            if (!deviceName) {
+                showError('请输入设备ID');
+                return;
+            }
+
+            try {
+                setButtonLoading(true);
+
+                const response = await fetch(`${API_BASE}/control`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        deviceName: deviceName,
+                        action: action,
+                        operator: operator
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccess(`设备${action === 'on' ? '开启' : '关闭'}指令发送成功`);
+                    addMessage('控制', action === 'on' ? '开启' : '关闭',
+                        `设备: ${deviceName}, 操作员: ${operator}`, new Date().toISOString());
+                } else {
+                    showError(`控制指令发送失败: ${result.message}`);
+                    addMessage('错误', '控制', result.message, new Date().toISOString());
+                }
+            } catch (error) {
+                showError(`网络错误: ${error.message}`);
+                addMessage('错误', '网络', error.message, new Date().toISOString());
+            } finally {
+                setButtonLoading(false);
+            }
+        }
+
+        // 查询设备状态
+        async function queryDevice() {
+            const deviceName = elements.deviceName.value;
+            const operator = elements.operator.value;
+
+            if (!deviceName) {
+                showError('请输入设备ID');
+                return;
+            }
+
+            try {
+                setButtonLoading(true);
+
+                const response = await fetch(`${API_BASE}/query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        deviceName: deviceName,
+                        operator: operator
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccess('状态查询指令发送成功');
+                    addMessage('查询', '状态',
+                        `设备: ${deviceName}, 操作员: ${operator}`, new Date().toISOString());
+                } else {
+                    showError(`查询失败: ${result.message}`);
+                    addMessage('错误', '查询', result.message, new Date().toISOString());
+                }
+            } catch (error) {
+                showError(`网络错误: ${error.message}`);
+                addMessage('错误', '网络', error.message, new Date().toISOString());
+            } finally {
+                setButtonLoading(false);
+            }
+        }
+
+        // OTA升级
+        async function otaDevice() {
+            const deviceName = elements.deviceName.value;
+            const operator = elements.operator.value;
+            const version = elements.otaVersion.value;
+
+            if (!deviceName) {
+                showError('请输入设备ID');
+                return;
+            }
+
+            try {
+                setButtonLoading(true);
+
+                const response = await fetch(`${API_BASE}/ota`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        deviceName: deviceName,
+                        version: version,
+                        operator: operator
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showSuccess('OTA升级指令发送成功');
+                    addMessage('OTA', '升级',
+                        `设备: ${deviceName}, 版本: ${version}, 操作员: ${operator}`, new Date().toISOString());
+                } else {
+                    showError(`OTA升级失败: ${result.message}`);
+                    addMessage('错误', 'OTA', result.message, new Date().toISOString());
+                }
+            } catch (error) {
+                showError(`网络错误: ${error.message}`);
+                addMessage('错误', '网络', error.message, new Date().toISOString());
+            } finally {
+                setButtonLoading(false);
+            }
+        }
+
+        // 设置按钮加载状态
+        function setButtonLoading(loading) {
+            const buttons = [elements.turnOnBtn, elements.turnOffBtn, elements.queryBtn, elements.otaBtn];
+            buttons.forEach(btn => {
+                btn.disabled = loading;
+                if (loading) {
+                    btn.textContent = '处理中...';
+                } else {
+                    // 恢复原始文本
+                    if (btn === elements.turnOnBtn) btn.textContent = '开启设备';
+                    if (btn === elements.turnOffBtn) btn.textContent = '关闭设备';
+                    if (btn === elements.queryBtn) btn.textContent = '查询状态';
+                    if (btn === elements.otaBtn) btn.textContent = 'OTA升级';
+                }
+            });
+        }
+
+        // 显示成功消息
+        function showSuccess(message) {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success-message';
+            successDiv.textContent = message;
+            document.body.appendChild(successDiv);
+
+            setTimeout(() => {
+                document.body.removeChild(successDiv);
+            }, 3000);
+        }
+
+        // 显示错误消息
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            document.body.appendChild(errorDiv);
+
+            setTimeout(() => {
+                document.body.removeChild(errorDiv);
+            }, 5000);
+        }
+
+        // 添加消息到日志
+        function addMessage(type, action, content, timestamp) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message-item';
+
+            const time = new Date(timestamp).toLocaleTimeString();
+            messageDiv.innerHTML = `
+                <div class="message-time">${time}</div>
+                <div class="message-topic">[${type}] ${action}</div>
+                <div class="message-content">${content}</div>
+            `;
+
+            elements.messagesContainer.insertBefore(messageDiv, elements.messagesContainer.firstChild);
+
+            // 限制消息数量
+            const messages = elements.messagesContainer.querySelectorAll('.message-item');
+            if (messages.length > 100) {
+                elements.messagesContainer.removeChild(messages[messages.length - 1]);
+            }
+        }
+
+        // 清空消息
+        function clearMessages() {
+            elements.messagesContainer.innerHTML = '<div class="message-item"><div class="message-time">日志已清空</div></div>';
+        }
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (event) => {
+            if (event.ctrlKey) {
+                switch (event.key) {
+                    case '1':
+                        controlDevice('on');
+                        break;
+                    case '2':
+                        controlDevice('off');
+                        break;
+                    case 'q':
+                        queryDevice();
+                        break;
+                    case 'o':
+                        otaDevice();
+                        break;
+                    case 'l':
+                        clearMessages();
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+
+

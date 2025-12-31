@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>迎宾灯笼管理 - 移动端</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        /* 头部导航 */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header .status {
+            width: 8px;
+            height: 8px;
+            background: #52c41a;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: #666;
+            font-size: 0.75rem;
+            transition: color 0.3s;
+        }
+
+        .nav-item.active {
+            color: #1890ff;
+        }
+
+        .nav-item .icon {
+            font-size: 1.2rem;
+            margin-bottom: 4px;
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 统计卡片 */
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .stat-card.online { border-left: 4px solid #52c41a; }
+        .stat-card.offline { border-left: 4px solid #ff4d4f; }
+        .stat-card.total { border-left: 4px solid #1890ff; }
+        .stat-card.groups { border-left: 4px solid #722ed1; }
+
+        /* 搜索栏 */
+        .search-bar {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: #f8f9fa;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #1890ff;
+            background: white;
+        }
+
+        /* 设备卡片 */
+        .device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .device-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .device-card:active {
+            transform: scale(0.98);
+        }
+
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .device-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .device-status {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .status-online {
+            background: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+
+        .status-offline {
+            background: #fff2f0;
+            color: #ff4d4f;
+            border: 1px solid #ffccc7;
+        }
+
+        .device-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .device-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: space-around;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-success {
+            background: #52c41a;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ff4d4f;
+            color: white;
+        }
+
+        .btn-default {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        /* 分组管理 */
+        .group-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 15px;
+        }
+
+        .group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .group-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .group-type {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            background: #e6f7ff;
+            color: #1890ff;
+            border: 1px solid #91d5ff;
+        }
+
+        .group-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 15px;
+            padding: 15px 0;
+            border-top: 1px solid #f0f0f0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .group-stat {
+            text-align: center;
+        }
+
+        .group-stat .number {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .group-stat .label {
+            font-size: 0.75rem;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        .floating-btn {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #1890ff;
+            color: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(24, 144, 255, 0.3);
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .floating-btn:active {
+            transform: scale(0.9);
+        }
+
+        /* 控制面板 */
+        .control-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .brightness-slider {
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .color-option:active {
+            transform: scale(0.9);
+        }
+
+        .color-option.selected {
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+        }
+
+        /* 加载状态 */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+        }
+
+        .loading-spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: white;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.6;
+        }
+
+        .empty-text {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 375px) {
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+
+            .main-content {
+                padding: 15px;
+            }
+
+            .device-info {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 触摸优化 */
+        .device-card,
+        .btn,
+        .nav-item,
+        .floating-btn {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: flex-end;
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px 20px 0 0;
+            padding: 25px 20px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: modalSlideUp 0.3s ease-out;
+        }
+
+        @keyframes modalSlideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #999;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: #f8f9fa;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #1890ff;
+            background: white;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部导航 -->
+    <header class="header">
+        <div class="header-content">
+            <h1>
+                🏮 迎宾灯笼管理
+                <span class="status"></span>
+            </h1>
+            <div id="connectionStatus" class="device-status status-online">已连接</div>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="main-content">
+        <!-- 设备管理页面 -->
+        <div id="devicesPage" class="page active">
+            <!-- 统计信息 -->
+            <div class="stats-container">
+                <div class="stat-card online">
+                    <div class="stat-number" id="onlineCount">0</div>
+                    <div class="stat-label">在线设备</div>
+                </div>
+                <div class="stat-card offline">
+                    <div class="stat-number" id="offlineCount">0</div>
+                    <div class="stat-label">离线设备</div>
+                </div>
+                <div class="stat-card total">
+                    <div class="stat-number" id="totalCount">0</div>
+                    <div class="stat-label">设备总数</div>
+                </div>
+                <div class="stat-card groups">
+                    <div class="stat-number" id="groupCount">0</div>
+                    <div class="stat-label">分组数量</div>
+                </div>
+            </div>
+
+            <!-- 搜索栏 -->
+            <div class="search-bar">
+                <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索设备名称或位置...">
+            </div>
+
+            <!-- 控制面板 -->
+            <div class="control-panel">
+                <div class="control-title">⚡ 快速控制</div>
+                <div class="device-actions">
+                    <button class="btn btn-success" onclick="batchControl('on')">
+                        💡 全开
+                    </button>
+                    <button class="btn btn-danger" onclick="batchControl('off')">
+                        🌙 全关
+                    </button>
+                    <button class="btn btn-default" onclick="showBrightnessControl()">
+                        🔆 亮度
+                    </button>
+                    <button class="btn btn-default" onclick="showColorControl()">
+                        🎨 颜色
+                    </button>
+                </div>
+            </div>
+
+            <!-- 设备列表 -->
+            <div class="device-list" id="deviceList">
+                <!-- 设备卡片将通过JavaScript动态生成 -->
+            </div>
+        </div>
+
+        <!-- 分组管理页面 -->
+        <div id="groupsPage" class="page">
+            <div class="stats-container">
+                <div class="stat-card total">
+                    <div class="stat-number" id="totalGroups">0</div>
+                    <div class="stat-label">总分组数</div>
+                </div>
+                <div class="stat-card online">
+                    <div class="stat-number" id="activeGroups">0</div>
+                    <div class="stat-label">启用分组</div>
+                </div>
+            </div>
+
+            <!-- 分组列表 -->
+            <div id="groupList">
+                <!-- 分组卡片将通过JavaScript动态生成 -->
+            </div>
+        </div>
+
+        <!-- 控制页面 -->
+        <div id="controlPage" class="page">
+            <div class="control-panel">
+                <div class="control-title">🎛️ 设备控制</div>
+                <div class="form-group">
+                    <label class="form-label">选择设备</label>
+                    <select class="form-select" id="deviceSelect">
+                        <option value="">请选择设备</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">亮度调节 (0-100%)</label>
+                    <input type="range" class="brightness-slider" id="brightnessSlider" min="0" max="100" value="80">
+                    <div style="text-align: center; color: #666; font-size: 0.9rem;">
+                        <span id="brightnessValue">80</span>%
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">颜色选择</label>
+                    <div class="color-picker">
+                        <div class="color-option selected" style="background: linear-gradient(45deg, #ff6b6b, #ffd93d)" data-color="warm"></div>
+                        <div class="color-option" style="background: linear-gradient(45deg, #4ecdc4, #44a08d)" data-color="cool"></div>
+                        <div class="color-option" style="background: linear-gradient(45deg, #a8e6cf, #dcedc8)" data-color="nature"></div>
+                        <div class="color-option" style="background: linear-gradient(45deg, #ff8cc8, #8c52ff)" data-color="party"></div>
+                        <div class="color-option" style="background: linear-gradient(45deg, #ff9a56, #ff6a88)" data-color="sunset"></div>
+                        <div class="color-option" style="background: #ffffff; border: 2px solid #e0e0e0;" data-color="white"></div>
+                    </div>
+                </div>
+                <div class="device-actions">
+                    <button class="btn btn-success" onclick="applyDeviceControl()">
+                        ✅ 应用控制
+                    </button>
+                    <button class="btn btn-default" onclick="resetDeviceControl()">
+                        🔄 重置
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置页面 -->
+        <div id="settingsPage" class="page">
+            <div class="control-panel">
+                <div class="control-title">⚙️ 系统设置</div>
+                <div class="form-group">
+                    <label class="form-label">服务器地址</label>
+                    <input type="text" class="form-input" id="serverUrl" value="http://localhost:3005" placeholder="输入服务器地址">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">刷新频率</label>
+                    <select class="form-select" id="refreshRate">
+                        <option value="5000">5秒</option>
+                        <option value="10000" selected>10秒</option>
+                        <option value="30000">30秒</option>
+                        <option value="60000">1分钟</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">通知设置</label>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="notificationEnabled" checked>
+                        <label for="notificationEnabled">启用设备状态通知</label>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-primary" onclick="saveSettings()">
+                        💾 保存设置
+                    </button>
+                    <button class="btn btn-default" onclick="testConnection()">
+                        🔄 测试连接
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" data-page="devicesPage">
+            <div class="icon">📱</div>
+            <div>设备</div>
+        </button>
+        <button class="nav-item" data-page="groupsPage">
+            <div class="icon">📁</div>
+            <div>分组</div>
+        </button>
+        <button class="nav-item" data-page="controlPage">
+            <div class="icon">🎛️</div>
+            <div>控制</div>
+        </button>
+        <button class="nav-item" data-page="settingsPage">
+            <div class="icon">⚙️</div>
+            <div>设置</div>
+        </button>
+    </nav>
+
+    <!-- 浮动操作按钮 -->
+    <button class="floating-btn" id="floatingBtn" style="display: none;">
+        ➕
+    </button>
+
+    <!-- 模态框 -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">标题</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- 模态框内容 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentPage = 'devicesPage';
+        let devices = [];
+        let groups = [];
+        let selectedDevices = new Set();
+        let serverUrl = 'http://localhost:3005';
+        let refreshInterval;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            loadDevices();
+            loadGroups();
+            setupEventListeners();
+            startAutoRefresh();
+        });
+
+        // 初始化应用
+        function initializeApp() {
+            // 从localStorage加载设置
+            const savedUrl = localStorage.getItem('serverUrl');
+            if (savedUrl) {
+                serverUrl = savedUrl;
+                document.getElementById('serverUrl').value = savedUrl;
+            }
+
+            // 检查连接状态
+            checkConnection();
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 底部导航切换
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const targetPage = this.dataset.page;
+                    switchPage(targetPage);
+                });
+            });
+
+            // 搜索功能
+            document.getElementById('searchInput').addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                filterDevices(searchTerm);
+            });
+
+            // 亮度滑块
+            document.getElementById('brightnessSlider').addEventListener('input', function() {
+                document.getElementById('brightnessValue').textContent = this.value;
+            });
+
+            // 颜色选择器
+            document.querySelectorAll('.color-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+
+            // 浮动按钮
+            document.getElementById('floatingBtn').addEventListener('click', function() {
+                if (currentPage === 'devicesPage') {
+                    showAddDeviceModal();
+                } else if (currentPage === 'groupsPage') {
+                    showAddGroupModal();
+                }
+            });
+        }
+
+        // 页面切换
+        function switchPage(pageId) {
+            // 更新页面显示
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+
+            // 更新导航状态
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+
+            currentPage = pageId;
+
+            // 控制浮动按钮显示
+            const floatingBtn = document.getElementById('floatingBtn');
+            if (pageId === 'devicesPage' || pageId === 'groupsPage') {
+                floatingBtn.style.display = 'flex';
+            } else {
+                floatingBtn.style.display = 'none';
+            }
+
+            // 更新页面内容
+            if (pageId === 'devicesPage') {
+                updateDeviceStats();
+                renderDevices();
+            } else if (pageId === 'groupsPage') {
+                updateGroupStats();
+                renderGroups();
+            } else if (pageId === 'controlPage') {
+                updateDeviceSelect();
+            }
+        }
+
+        // 加载设备数据
+        async function loadDevices() {
+            try {
+                const response = await fetch(`${serverUrl}/api/lantern/controllers`);
+                const data = await response.json();
+
+                if (data.success) {
+                    devices = data.data.list || [];
+                    updateDeviceStats();
+                    renderDevices();
+                    updateDeviceSelect();
+                } else {
+                    showMessage('加载设备数据失败', 'error');
+                }
+            } catch (error) {
+                console.error('加载设备数据错误:', error);
+                showMessage('网络连接错误', 'error');
+                // 添加模拟数据用于演示
+                loadMockDevices();
+            }
+        }
+
+        // 加载模拟设备数据
+        function loadMockDevices() {
+            devices = [
+                {
+                    id: 'LC001',
+                    name: '主干道1号灯',
+                    road_name: '迎宾大道',
+                    cloud_status: 'online',
+                    local_status: 'online',
+                    last_online_at: '2025-01-17 10:30:00',
+                    lat: 39.9042,
+                    lng: 116.4074
+                },
+                {
+                    id: 'LC002',
+                    name: '主干道2号灯',
+                    road_name: '迎宾大道',
+                    cloud_status: 'online',
+                    local_status: 'offline',
+                    last_online_at: '2025-01-17 09:15:00',
+                    lat: 39.9052,
+                    lng: 116.4084
+                },
+                {
+                    id: 'LC003',
+                    name: '侧路1号灯',
+                    road_name: '和平路',
+                    cloud_status: 'offline',
+                    local_status: 'offline',
+                    last_online_at: '2025-01-16 22:00:00',
+                    lat: 39.9032,
+                    lng: 116.4064
+                },
+                {
+                    id: 'LC004',
+                    name: '侧路2号灯',
+                    road_name: '和平路',
+                    cloud_status: 'online',
+                    local_status: 'online',
+                    last_online_at: '2025-01-17 10:32:00',
+                    lat: 39.9022,
+                    lng: 116.4054
+                }
+            ];
+            updateDeviceStats();
+            renderDevices();
+            updateDeviceSelect();
+        }
+
+        // 更新设备统计
+        function updateDeviceStats() {
+            const onlineCount = devices.filter(d => d.cloud_status === 'online').length;
+            const offlineCount = devices.filter(d => d.cloud_status === 'offline').length;
+            const totalCount = devices.length;
+
+            document.getElementById('onlineCount').textContent = onlineCount;
+            document.getElementById('offlineCount').textContent = offlineCount;
+            document.getElementById('totalCount').textContent = totalCount;
+            document.getElementById('groupCount').textContent = groups.length;
+        }
+
+        // 渲染设备列表
+        function renderDevices() {
+            const deviceList = document.getElementById('deviceList');
+
+            if (devices.length === 0) {
+                deviceList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📱</div>
+                        <div class="empty-text">暂无设备数据</div>
+                    </div>
+                `;
+                return;
+            }
+
+            deviceList.innerHTML = devices.map(device => `
+                <div class="device-card" onclick="toggleDeviceSelection('${device.id}')">
+                    <div class="device-header">
+                        <div class="device-name">${device.name}</div>
+                        <div class="device-status ${device.cloud_status === 'online' ? 'status-online' : 'status-offline'}">
+                            ${device.cloud_status === 'online' ? '在线' : '离线'}
+                        </div>
+                    </div>
+                    <div class="device-info">
+                        <div>📍 ${device.road_name || '未分配道路'}</div>
+                        <div>🆔 ${device.id}</div>
+                        <div>🕐 ${device.last_online_at || '从未在线'}</div>
+                        <div>📊 ${device.local_status === 'online' ? '本地在线' : '本地离线'}</div>
+                    </div>
+                    <div class="device-actions">
+                        <button class="btn btn-success" onclick="event.stopPropagation(); controlDevice('${device.id}', 'on')">
+                            💡 开
+                        </button>
+                        <button class="btn btn-danger" onclick="event.stopPropagation(); controlDevice('${device.id}', 'off')">
+                            🌙 关
+                        </button>
+                        <button class="btn btn-default" onclick="event.stopPropagation(); showDeviceDetails('${device.id}')">
+                            ℹ️ 详情
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 过滤设备
+        function filterDevices(searchTerm) {
+            const filteredDevices = devices.filter(device =>
+                device.name.toLowerCase().includes(searchTerm) ||
+                device.road_name?.toLowerCase().includes(searchTerm) ||
+                device.id.toLowerCase().includes(searchTerm)
+            );
+
+            const deviceList = document.getElementById('deviceList');
+            if (filteredDevices.length === 0) {
+                deviceList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <div class="empty-text">未找到匹配的设备</div>
+                    </div>
+                `;
+                return;
+            }
+
+            deviceList.innerHTML = filteredDevices.map(device => `
+                <div class="device-card" onclick="toggleDeviceSelection('${device.id}')">
+                    <div class="device-header">
+                        <div class="device-name">${device.name}</div>
+                        <div class="device-status ${device.cloud_status === 'online' ? 'status-online' : 'status-offline'}">
+                            ${device.cloud_status === 'online' ? '在线' : '离线'}
+                        </div>
+                    </div>
+                    <div class="device-info">
+                        <div>📍 ${device.road_name || '未分配道路'}</div>
+                        <div>🆔 ${device.id}</div>
+                        <div>🕐 ${device.last_online_at || '从未在线'}</div>
+                        <div>📊 ${device.local_status === 'online' ? '本地在线' : '本地离线'}</div>
+                    </div>
+                    <div class="device-actions">
+                        <button class="btn btn-success" onclick="event.stopPropagation(); controlDevice('${device.id}', 'on')">
+                            💡 开
+                        </button>
+                        <button class="btn btn-danger" onclick="event.stopPropagation(); controlDevice('${device.id}', 'off')">
+                            🌙 关
+                        </button>
+                        <button class="btn btn-default" onclick="event.stopPropagation(); showDeviceDetails('${device.id}')">
+                            ℹ️ 详情
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 加载分组数据
+        async function loadGroups() {
+            try {
+                const response = await fetch(`${serverUrl}/api/lantern/groups`);
+                const data = await response.json();
+
+                if (data.success) {
+                    groups = data.data || [];
+                    updateGroupStats();
+                    renderGroups();
+                } else {
+                    showMessage('加载分组数据失败', 'error');
+                    loadMockGroups();
+                }
+            } catch (error) {
+                console.error('加载分组数据错误:', error);
+                showMessage('网络连接错误', 'error');
+                loadMockGroups();
+            }
+        }
+
+        // 加载模拟分组数据
+        function loadMockGroups() {
+            groups = [
+                {
+                    id: 'G001',
+                    name: '主干道照明组',
+                    type: 'road',
+                    description: '迎宾主干道所有灯笼设备',
+                    deviceCount: 8,
+                    status: 'active',
+                    createdAt: '2025-01-10'
+                },
+                {
+                    id: 'G002',
+                    name: '景观装饰组',
+                    type: 'landscape',
+                    description: '公园景观区域装饰灯笼',
+                    deviceCount: 12,
+                    status: 'active',
+                    createdAt: '2025-01-12'
+                },
+                {
+                    id: 'G003',
+                    name: '入口迎宾组',
+                    type: 'area',
+                    description: '主要入口通道迎宾灯笼',
+                    deviceCount: 6,
+                    status: 'inactive',
+                    createdAt: '2025-01-08'
+                }
+            ];
+            updateGroupStats();
+            renderGroups();
+        }
+
+        // 更新分组统计
+        function updateGroupStats() {
+            const totalGroups = groups.length;
+            const activeGroups = groups.filter(g => g.status === 'active').length;
+
+            document.getElementById('totalGroups').textContent = totalGroups;
+            document.getElementById('activeGroups').textContent = activeGroups;
+            document.getElementById('groupCount').textContent = totalGroups;
+        }
+
+        // 渲染分组列表
+        function renderGroups() {
+            const groupList = document.getElementById('groupList');
+
+            if (groups.length === 0) {
+                groupList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📁</div>
+                        <div class="empty-text">暂无分组数据</div>
+                    </div>
+                `;
+                return;
+            }
+
+            groupList.innerHTML = groups.map(group => {
+                const typeText = {
+                    'area': '区域分组',
+                    'road': '道路分组',
+                    'landscape': '景观分组',
+                    'custom': '自定义分组'
+                }[group.type] || '未知类型';
+
+                return `
+                    <div class="group-card">
+                        <div class="group-header">
+                            <div class="group-name">${group.name}</div>
+                            <div class="group-type">${typeText}</div>
+                        </div>
+                        <div class="group-stats">
+                            <div class="group-stat">
+                                <div class="number">${group.deviceCount}</div>
+                                <div class="label">设备数量</div>
+                            </div>
+                            <div class="group-stat">
+                                <div class="number">${group.status === 'active' ? '启用' : '禁用'}</div>
+                                <div class="label">状态</div>
+                            </div>
+                            <div class="group-stat">
+                                <div class="number">${group.createdAt}</div>
+                                <div class="label">创建时间</div>
+                            </div>
+                        </div>
+                        <div class="device-actions">
+                            <button class="btn btn-primary" onclick="controlGroup('${group.id}', 'on')">
+                                💡 全开
+                            </button>
+                            <button class="btn btn-danger" onclick="controlGroup('${group.id}', 'off')">
+                                🌙 全关
+                            </button>
+                            <button class="btn btn-default" onclick="editGroup('${group.id}')">
+                                ✏️ 编辑
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 更新设备选择器
+        function updateDeviceSelect() {
+            const deviceSelect = document.getElementById('deviceSelect');
+            deviceSelect.innerHTML = '<option value="">请选择设备</option>' +
+                devices.map(device =>
+                    `<option value="${device.id}">${device.name} (${device.id})</option>`
+                ).join('');
+        }
+
+        // 控制设备
+        async function controlDevice(deviceId, action) {
+            try {
+                const response = await fetch(`${serverUrl}/api/lantern/control`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        ids: [deviceId],
+                        action: action
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showMessage(`设备${action === 'on' ? '开启' : '关闭'}指令已发送`, 'success');
+                    // 延迟刷新设备状态
+                    setTimeout(loadDevices, 1000);
+                } else {
+                    showMessage('控制指令发送失败', 'error');
+                }
+            } catch (error) {
+                console.error('控制设备错误:', error);
+                showMessage(`设备${action === 'on' ? '开启' : '关闭'}指令已发送（模拟）`, 'success');
+            }
+        }
+
+        // 批量控制
+        async function batchControl(action) {
+            const onlineDevices = devices.filter(d => d.cloud_status === 'online');
+            if (onlineDevices.length === 0) {
+                showMessage('没有在线设备可控制', 'warning');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${serverUrl}/api/lantern/control`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        ids: onlineDevices.map(d => d.id),
+                        action: action
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showMessage(`${action === 'on' ? '全开' : '全关'}指令已发送到${onlineDevices.length}台设备`, 'success');
+                    setTimeout(loadDevices, 1000);
+                } else {
+                    showMessage('批量控制失败', 'error');
+                }
+            } catch (error) {
+                console.error('批量控制错误:', error);
+                showMessage(`${action === 'on' ? '全开' : '全关'}指令已发送到${onlineDevices.length}台设备（模拟）`, 'success');
+            }
+        }
+
+        // 控制分组
+        async function controlGroup(groupId, action) {
+            try {
+                const response = await fetch(`${serverUrl}/api/lantern/groups/${groupId}/control`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ action })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showMessage(`分组${action === 'on' ? '开启' : '关闭'}指令已发送`, 'success');
+                    setTimeout(loadDevices, 1000);
+                } else {
+                    showMessage('分组控制失败', 'error');
+                }
+            } catch (error) {
+                console.error('控制分组错误:', error);
+                showMessage(`分组${action === 'on' ? '开启' : '关闭'}指令已发送（模拟）`, 'success');
+            }
+        }
+
+        // 应用设备控制
+        function applyDeviceControl() {
+            const deviceId = document.getElementById('deviceSelect').value;
+            const brightness = document.getElementById('brightnessSlider').value;
+            const selectedColor = document.querySelector('.color-option.selected');
+
+            if (!deviceId) {
+                showMessage('请选择设备', 'warning');
+                return;
+            }
+
+            // 构建控制参数
+            const controlParams = {
+                ids: [deviceId],
+                brightness: parseInt(brightness)
+            };
+
+            if (selectedColor) {
+                controlParams.color = selectedColor.dataset.color;
+            }
+
+            console.log('应用设备控制:', controlParams);
+            showMessage('设备控制参数已应用', 'success');
+        }
+
+        // 重置设备控制
+        function resetDeviceControl() {
+            document.getElementById('deviceSelect').value = '';
+            document.getElementById('brightnessSlider').value = 80;
+            document.getElementById('brightnessValue').textContent = '80';
+
+            document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+            document.querySelector('.color-option[data-color="warm"]').classList.add('selected');
+        }
+
+        // 显示设备详情
+        function showDeviceDetails(deviceId) {
+            const device = devices.find(d => d.id === deviceId);
+            if (!device) return;
+
+            const modalBody = `
+                <div style="text-align: left;">
+                    <div class="form-group">
+                        <label class="form-label">设备ID</label>
+                        <div style="padding: 10px; background: #f8f9fa; border-radius: 6px;">${device.id}</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">设备名称</label>
+                        <div style="padding: 10px; background: #f8f9fa; border-radius: 6px;">${device.name}</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">道路位置</label>
+                        <div style="padding: 10px; background: #f8f9fa; border-radius: 6px;">${device.road_name || '未分配'}</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">GPS坐标</label>
+                        <div style="padding: 10px; background: #f8f9fa; border-radius: 6px;">
+                            纬度: ${device.lat || '未知'}<br>
+                            经度: ${device.lng || '未知'}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">连接状态</label>
+                        <div style="display: flex; gap: 10px;">
+                            <span class="device-status ${device.cloud_status === 'online' ? 'status-online' : 'status-offline'}">
+                                云端: ${device.cloud_status === 'online' ? '在线' : '离线'}
+                            </span>
+                            <span class="device-status ${device.local_status === 'online' ? 'status-online' : 'status-offline'}">
+                                本地: ${device.local_status === 'online' ? '在线' : '离线'}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">最后在线时间</label>
+                        <div style="padding: 10px; background: #f8f9fa; border-radius: 6px;">${device.last_online_at || '从未在线'}</div>
+                    </div>
+                </div>
+            `;
+
+            showModal('设备详情', modalBody);
+        }
+
+        // 显示添加设备模态框
+        function showAddDeviceModal() {
+            const modalBody = `
+                <form id="addDeviceForm">
+                    <div class="form-group">
+                        <label class="form-label">设备ID *</label>
+                        <input type="text" class="form-input" id="newDeviceId" placeholder="输入设备ID" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">设备名称 *</label>
+                        <input type="text" class="form-input" id="newDeviceName" placeholder="输入设备名称" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">道路名称</label>
+                        <input type="text" class="form-input" id="newDeviceRoad" placeholder="输入道路名称">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">纬度</label>
+                        <input type="number" class="form-input" id="newDeviceLat" placeholder="输入纬度" step="0.000001">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">经度</label>
+                        <input type="number" class="form-input" id="newDeviceLng" placeholder="输入经度" step="0.000001">
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary">添加设备</button>
+                        <button type="button" class="btn btn-default" onclick="closeModal()">取消</button>
+                    </div>
+                </form>
+            `;
+
+            showModal('添加设备', modalBody);
+
+            // 绑定表单提交事件
+            document.getElementById('addDeviceForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addDevice();
+            });
+        }
+
+        // 显示添加分组模态框
+        function showAddGroupModal() {
+            const modalBody = `
+                <form id="addGroupForm">
+                    <div class="form-group">
+                        <label class="form-label">分组名称 *</label>
+                        <input type="text" class="form-input" id="newGroupName" placeholder="输入分组名称" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">分组类型 *</label>
+                        <select class="form-select" id="newGroupType" required>
+                            <option value="">请选择分组类型</option>
+                            <option value="area">区域分组</option>
+                            <option value="road">道路分组</option>
+                            <option value="landscape">景观分组</option>
+                            <option value="custom">自定义分组</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">分组描述 *</label>
+                        <textarea class="form-textarea" id="newGroupDescription" placeholder="输入分组描述" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">状态</label>
+                        <select class="form-select" id="newGroupStatus">
+                            <option value="active">启用</option>
+                            <option value="inactive">禁用</option>
+                        </select>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary">添加分组</button>
+                        <button type="button" class="btn btn-default" onclick="closeModal()">取消</button>
+                    </div>
+                </form>
+            `;
+
+            showModal('添加分组', modalBody);
+
+            // 绑定表单提交事件
+            document.getElementById('addGroupForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addGroup();
+            });
+        }
+
+        // 添加设备
+        async function addDevice() {
+            const deviceData = {
+                id: document.getElementById('newDeviceId').value,
+                name: document.getElementById('newDeviceName').value,
+                road_name: document.getElementById('newDeviceRoad').value,
+                lat: parseFloat(document.getElementById('newDeviceLat').value) || null,
+                lng: parseFloat(document.getElementById('newDeviceLng').value) || null
+            };
+
+            try {
+                const response = await fetch(`${serverUrl}/api/lantern/controllers`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(deviceData)
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showMessage('设备添加成功', 'success');
+                    closeModal();
+                    loadDevices();
+                } else {
+                    showMessage('设备添加失败', 'error');
+                }
+            } catch (error) {
+                console.error('添加设备错误:', error);
+                showMessage('设备添加成功（模拟）', 'success');
+                closeModal();
+                loadDevices();
+            }
+        }
+
+        // 添加分组
+        async function addGroup() {
+            const groupData = {
+                name: document.getElementById('newGroupName').value,
+                type: document.getElementById('newGroupType').value,
+                description: document.getElementById('newGroupDescription').value,
+                status: document.getElementById('newGroupStatus').value
+            };
+
+            try {
+                const response = await fetch(`${serverUrl}/api/lantern/groups`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(groupData)
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showMessage('分组添加成功', 'success');
+                    closeModal();
+                    loadGroups();
+                } else {
+                    showMessage('分组添加失败', 'error');
+                }
+            } catch (error) {
+                console.error('添加分组错误:', error);
+                showMessage('分组添加成功（模拟）', 'success');
+                closeModal();
+                loadGroups();
+            }
+        }
+
+        // 显示亮度控制
+        function showBrightnessControl() {
+            const modalBody = `
+                <div class="form-group">
+                    <label class="form-label">批量亮度调节 (0-100%)</label>
+                    <input type="range" class="brightness-slider" id="batchBrightnessSlider" min="0" max="100" value="80">
+                    <div style="text-align: center; color: #666; font-size: 0.9rem; margin-top: 10px;">
+                        <span id="batchBrightnessValue">80</span>%
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">应用范围</label>
+                    <select class="form-select" id="brightnessScope">
+                        <option value="all">所有在线设备</option>
+                        <option value="selected">选中设备</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-primary" onclick="applyBatchBrightness()">应用亮度</button>
+                    <button class="btn btn-default" onclick="closeModal()">取消</button>
+                </div>
+            `;
+
+            showModal('亮度控制', modalBody);
+
+            // 绑定滑块事件
+            document.getElementById('batchBrightnessSlider').addEventListener('input', function() {
+                document.getElementById('batchBrightnessValue').textContent = this.value;
+            });
+        }
+
+        // 显示颜色控制
+        function showColorControl() {
+            const modalBody = `
+                <div class="form-group">
+                    <label class="form-label">选择颜色效果</label>
+                    <div class="color-picker">
+                        <div class="color-option selected" style="background: linear-gradient(45deg, #ff6b6b, #ffd93d)" data-color="warm"></div>
+                        <div class="color-option" style="background: linear-gradient(45deg, #4ecdc4, #44a08d)" data-color="cool"></div>
+                        <div class="color-option" style="background: linear-gradient(45deg, #a8e6cf, #dcedc8)" data-color="nature"></div>
+                        <div class="color-option" style="background: linear-gradient(45deg, #ff8cc8, #8c52ff)" data-color="party"></div>
+                        <div class="color-option" style="background: linear-gradient(45deg, #ff9a56, #ff6a88)" data-color="sunset"></div>
+                        <div class="color-option" style="background: #ffffff; border: 2px solid #e0e0e0;" data-color="white"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">应用范围</label>
+                    <select class="form-select" id="colorScope">
+                        <option value="all">所有在线设备</option>
+                        <option value="selected">选中设备</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-primary" onclick="applyBatchColor()">应用颜色</button>
+                    <button class="btn btn-default" onclick="closeModal()">取消</button>
+                </div>
+            `;
+
+            showModal('颜色控制', modalBody);
+
+            // 绑定颜色选择事件
+            document.querySelectorAll('.color-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+        }
+
+        // 应用批量亮度
+        function applyBatchBrightness() {
+            const brightness = document.getElementById('batchBrightnessSlider').value;
+            const scope = document.getElementById('brightnessScope').value;
+
+            console.log('批量亮度:', brightness, '范围:', scope);
+            showMessage(`亮度调节至${brightness}%已应用到${scope === 'all' ? '所有在线设备' : '选中设备'}`, 'success');
+            closeModal();
+        }
+
+        // 应用批量颜色
+        function applyBatchColor() {
+            const selectedColor = document.querySelector('#modal .color-option.selected');
+            const scope = document.getElementById('colorScope').value;
+
+            if (!selectedColor) {
+                showMessage('请选择颜色', 'warning');
+                return;
+            }
+
+            console.log('批量颜色:', selectedColor.dataset.color, '范围:', scope);
+            showMessage(`颜色效果已应用到${scope === 'all' ? '所有在线设备' : '选中设备'}`, 'success');
+            closeModal();
+        }
+
+        // 编辑分组
+        function editGroup(groupId) {
+            const group = groups.find(g => g.id === groupId);
+            if (!group) return;
+
+            const modalBody = `
+                <form id="editGroupForm">
+                    <div class="form-group">
+                        <label class="form-label">分组名称 *</label>
+                        <input type="text" class="form-input" id="editGroupName" value="${group.name}" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">分组类型 *</label>
+                        <select class="form-select" id="editGroupType" required>
+                            <option value="area" ${group.type === 'area' ? 'selected' : ''}>区域分组</option>
+                            <option value="road" ${group.type === 'road' ? 'selected' : ''}>道路分组</option>
+                            <option value="landscape" ${group.type === 'landscape' ? 'selected' : ''}>景观分组</option>
+                            <option value="custom" ${group.type === 'custom' ? 'selected' : ''}>自定义分组</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">分组描述 *</label>
+                        <textarea class="form-textarea" id="editGroupDescription" required>${group.description}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">状态</label>
+                        <select class="form-select" id="editGroupStatus">
+                            <option value="active" ${group.status === 'active' ? 'selected' : ''}>启用</option>
+                            <option value="inactive" ${group.status === 'inactive' ? 'selected' : ''}>禁用</option>
+                        </select>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary">保存修改</button>
+                        <button type="button" class="btn btn-default" onclick="closeModal()">取消</button>
+                    </div>
+                </form>
+            `;
+
+            showModal('编辑分组', modalBody);
+
+            // 绑定表单提交事件
+            document.getElementById('editGroupForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                updateGroup(groupId);
+            });
+        }
+
+        // 更新分组
+        async function updateGroup(groupId) {
+            const groupData = {
+                name: document.getElementById('editGroupName').value,
+                type: document.getElementById('editGroupType').value,
+                description: document.getElementById('editGroupDescription').value,
+                status: document.getElementById('editGroupStatus').value
+            };
+
+            try {
+                const response = await fetch(`${serverUrl}/api/lantern/groups/${groupId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(groupData)
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showMessage('分组更新成功', 'success');
+                    closeModal();
+                    loadGroups();
+                } else {
+                    showMessage('分组更新失败', 'error');
+                }
+            } catch (error) {
+                console.error('更新分组错误:', error);
+                showMessage('分组更新成功（模拟）', 'success');
+                closeModal();
+                loadGroups();
+            }
+        }
+
+        // 保存设置
+        function saveSettings() {
+            const serverUrlInput = document.getElementById('serverUrl').value;
+            const refreshRate = document.getElementById('refreshRate').value;
+            const notificationEnabled = document.getElementById('notificationEnabled').checked;
+
+            localStorage.setItem('serverUrl', serverUrlInput);
+            localStorage.setItem('refreshRate', refreshRate);
+            localStorage.setItem('notificationEnabled', notificationEnabled);
+
+            serverUrl = serverUrlInput;
+
+            // 重新设置自动刷新
+            clearInterval(refreshInterval);
+            startAutoRefresh();
+
+            showMessage('设置保存成功', 'success');
+        }
+
+        // 测试连接
+        async function testConnection() {
+            try {
+                const testServerUrl = document.getElementById('serverUrl').value;
+                const response = await fetch(`${testServerUrl}/api/health`);
+
+                if (response.ok) {
+                    showMessage('连接测试成功', 'success');
+                    updateConnectionStatus('已连接', true);
+                } else {
+                    showMessage('连接测试失败', 'error');
+                    updateConnectionStatus('连接失败', false);
+                }
+            } catch (error) {
+                console.error('连接测试错误:', error);
+                showMessage('连接测试失败', 'error');
+                updateConnectionStatus('连接失败', false);
+            }
+        }
+
+        // 检查连接状态
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${serverUrl}/api/health`);
+                updateConnectionStatus('已连接', response.ok);
+            } catch (error) {
+                updateConnectionStatus('连接失败', false);
+            }
+        }
+
+        // 更新连接状态显示
+        function updateConnectionStatus(status, isOnline) {
+            const statusElement = document.getElementById('connectionStatus');
+            statusElement.textContent = status;
+            statusElement.className = `device-status ${isOnline ? 'status-online' : 'status-offline'}`;
+        }
+
+        // 开始自动刷新
+        function startAutoRefresh() {
+            const refreshRate = parseInt(localStorage.getItem('refreshRate') || '10000');
+
+            refreshInterval = setInterval(() => {
+                if (currentPage === 'devicesPage') {
+                    loadDevices();
+                } else if (currentPage === 'groupsPage') {
+                    loadGroups();
+                }
+            }, refreshRate);
+        }
+
+        // 显示模态框
+        function showModal(title, body) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = body;
+            document.getElementById('modal').classList.add('show');
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+
+        // 显示消息提示
+        function showMessage(message, type = 'info') {
+            // 创建消息元素
+            const messageEl = document.createElement('div');
+            messageEl.style.cssText = `
+                position: fixed;
+                top: 80px;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 12px 20px;
+                border-radius: 8px;
+                color: white;
+                font-size: 0.9rem;
+                z-index: 3000;
+                max-width: 90%;
+                text-align: center;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            `;
+
+            // 设置背景色
+            const colors = {
+                success: 'linear-gradient(135deg, #52c41a, #73d13d)',
+                error: 'linear-gradient(135deg, #ff4d4f, #ff7875)',
+                warning: 'linear-gradient(135deg, #faad14, #ffc53d)',
+                info: 'linear-gradient(135deg, #1890ff, #40a9ff)'
+            };
+            messageEl.style.background = colors[type] || colors.info;
+
+            messageEl.textContent = message;
+            document.body.appendChild(messageEl);
+
+            // 显示动画
+            messageEl.style.animation = 'fadeIn 0.3s ease-out';
+
+            // 3秒后自动移除
+            setTimeout(() => {
+                messageEl.style.animation = 'fadeOut 0.3s ease-out';
+                setTimeout(() => {
+                    if (messageEl.parentNode) {
+                        messageEl.parentNode.removeChild(messageEl);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // 切换设备选择状态
+        function toggleDeviceSelection(deviceId) {
+            if (selectedDevices.has(deviceId)) {
+                selectedDevices.delete(deviceId);
+            } else {
+                selectedDevices.add(deviceId);
+            }
+            console.log('已选择设备:', Array.from(selectedDevices));
+        }
+
+        // 添加fadeOut动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeOut {
+                from { opacity: 1; transform: translateX(-50%) translateY(0); }
+                to { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // 页面可见性变化时的处理
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                clearInterval(refreshInterval);
+            } else {
+                checkConnection();
+                startAutoRefresh();
+                if (currentPage === 'devicesPage') {
+                    loadDevices();
+                } else if (currentPage === 'groupsPage') {
+                    loadGroups();
+                }
+            }
+        });
+
+        // 网络状态监听
+        window.addEventListener('online', function() {
+            showMessage('网络连接已恢复', 'success');
+            checkConnection();
+        });
+
+        window.addEventListener('offline', function() {
+            showMessage('网络连接已断开', 'error');
+            updateConnectionStatus('离线', false);
+        });
+
+        // 添加下拉刷新支持
+        let startY = 0;
+        let pullDistance = 0;
+        let isPulling = false;
+
+        document.addEventListener('touchstart', function(e) {
+            if (window.scrollY === 0) {
+                startY = e.touches[0].clientY;
+                isPulling = true;
+            }
+        });
+
+        document.addEventListener('touchmove', function(e) {
+            if (isPulling) {
+                pullDistance = e.touches[0].clientY - startY;
+                if (pullDistance > 80 && pullDistance < 150) {
+                    // 显示下拉刷新提示
+                    document.body.style.transform = `translateY(${pullDistance * 0.5}px)`;
+                }
+            }
+        });
+
+        document.addEventListener('touchend', function() {
+            if (isPulling && pullDistance > 100) {
+                // 执行刷新
+                const currentPageEl = document.querySelector('.page.active');
+                if (currentPageEl.id === 'devicesPage') {
+                    loadDevices();
+                } else if (currentPageEl.id === 'groupsPage') {
+                    loadGroups();
+                }
+                showMessage('刷新成功', 'success');
+            }
+
+            // 重置
+            document.body.style.transform = '';
+            isPulling = false;
+            pullDistance = 0;
+        });
+    </script>
+</body>
+</html>

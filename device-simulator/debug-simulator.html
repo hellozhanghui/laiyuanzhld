@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MQTT设备模拟器 - 调试版</title>
+    <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .connected { background-color: #d4edda; color: #155724; }
+        .disconnected { background-color: #f8d7da; color: #721c24; }
+        .connecting { background-color: #fff3cd; color: #856404; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-warning { background-color: #ffc107; color: black; }
+        .log {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+        .form-group {
+            margin: 10px 0;
+        }
+        .form-group label {
+            display: inline-block;
+            width: 120px;
+            font-weight: bold;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .device-info {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 MQTT设备模拟器 - 调试版</h1>
+
+        <div class="form-group">
+            <label>MQTT服务器:</label>
+            <input type="text" id="brokerUrl" value="mqtt://220.195.5.245:1883" placeholder="mqtt://服务器地址:端口">
+        </div>
+
+        <div class="form-group">
+            <label>客户端ID:</label>
+            <input type="text" id="clientId" value="debug_device_001" placeholder="设备ID">
+        </div>
+
+        <div class="form-group">
+            <label>设备名称:</label>
+            <input type="text" id="deviceName" value="调试设备" placeholder="设备名称">
+        </div>
+
+        <div class="form-group">
+            <label>安装位置:</label>
+            <input type="text" id="installLocation" value="调试位置" placeholder="安装位置">
+        </div>
+
+        <div>
+            <button class="btn-primary" onclick="connect()">连接</button>
+            <button class="btn-danger" onclick="disconnect()">断开</button>
+            <button class="btn-success" onclick="registerDevice()">注册设备</button>
+            <button class="btn-warning" onclick="sendStatus()">发送状态</button>
+            <button onclick="clearLog()">清空日志</button>
+        </div>
+
+        <div id="status" class="status disconnected">未连接</div>
+    </div>
+
+    <div class="grid">
+        <div class="container">
+            <h3>📝 连接日志</h3>
+            <div id="log" class="log"></div>
+        </div>
+
+        <div class="container">
+            <h3>📊 设备信息</h3>
+            <div class="device-info">
+                <div><strong>设备ID:</strong> <span id="displayDeviceId">debug_device_001</span></div>
+                <div><strong>设备名称:</strong> <span id="displayDeviceName">调试设备</span></div>
+                <div><strong>安装位置:</strong> <span id="displayLocation">调试位置</span></div>
+                <div><strong>连接状态:</strong> <span id="displayStatus">未连接</span></div>
+                <div><strong>最后活动:</strong> <span id="lastActivity">无</span></div>
+            </div>
+
+            <h4>🔧 连接配置</h4>
+            <div class="device-info">
+                <div><strong>服务器地址:</strong> <span id="displayBroker">mqtt://220.195.5.245:1883</span></div>
+                <div><strong>客户端ID:</strong> <span id="displayClientId">debug_device_001</span></div>
+                <div><strong>连接超时:</strong> 10秒</div>
+                <div><strong>心跳间隔:</strong> 60秒</div>
+                <div><strong>自动重连:</strong> 关闭</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mqttClient = null;
+        let isConnected = false;
+        let messageCount = 0;
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            const typeIcon = {
+                'info': 'ℹ️',
+                'success': '✅',
+                'error': '❌',
+                'warning': '⚠️',
+                'debug': '🔍'
+            };
+
+            logDiv.innerHTML += `<div>[${time}] ${typeIcon[type]} ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+
+            // 更新最后活动时间
+            document.getElementById('lastActivity').textContent = time;
+        }
+
+        function updateStatus(status, message) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${status}`;
+            statusDiv.textContent = message;
+            document.getElementById('displayStatus').textContent = message;
+        }
+
+        function updateDeviceInfo() {
+            document.getElementById('displayDeviceId').textContent = document.getElementById('clientId').value;
+            document.getElementById('displayDeviceName').textContent = document.getElementById('deviceName').value;
+            document.getElementById('displayLocation').textContent = document.getElementById('installLocation').value;
+            document.getElementById('displayBroker').textContent = document.getElementById('brokerUrl').value;
+            document.getElementById('displayClientId').textContent = document.getElementById('clientId').value;
+        }
+
+        function connect() {
+            if (isConnected || mqttClient) {
+                log('已连接或正在连接中，请勿重复操作', 'warning');
+                return;
+            }
+
+            updateDeviceInfo();
+
+            const brokerUrl = document.getElementById('brokerUrl').value;
+            const clientId = document.getElementById('clientId').value;
+
+            log(`开始连接到 ${brokerUrl}...`, 'info');
+            log(`客户端ID: ${clientId}`, 'debug');
+            updateStatus('connecting', '连接中...');
+
+            const options = {
+                clientId: clientId,
+                connectTimeout: 10000,
+                reconnectPeriod: 0,
+                keepalive: 60,
+                clean: true,
+                protocolVersion: 4,  // 强制使用MQTT 3.1.1
+                protocol: 'mqtt',    // 强制使用MQTT协议而不是WebSocket
+                wsOptions: {}        // 禁用WebSocket选项
+            };
+
+            log(`连接选项: ${JSON.stringify(options, null, 2)}`, 'debug');
+
+            mqttClient = mqtt.connect(brokerUrl, options);
+
+            mqttClient.on('connect', () => {
+                isConnected = true;
+                updateStatus('connected', '已连接');
+                log('MQTT连接成功！', 'success');
+
+                // 订阅设备命令主题
+                const commandTopic = `lantern/${clientId}/command`;
+                mqttClient.subscribe(commandTopic, (err) => {
+                    if (!err) {
+                        log(`订阅命令主题成功: ${commandTopic}`, 'success');
+                    } else {
+                        log(`订阅命令主题失败: ${err.message}`, 'error');
+                    }
+                });
+            });
+
+            mqttClient.on('error', (error) => {
+                log(`连接错误: ${error.message}`, 'error');
+                log(`错误详情: ${JSON.stringify(error)}`, 'debug');
+                updateStatus('disconnected', '连接错误');
+                isConnected = false;
+            });
+
+            mqttClient.on('close', () => {
+                log('连接关闭', 'warning');
+                updateStatus('disconnected', '已断开');
+                isConnected = false;
+            });
+
+            mqttClient.on('message', (topic, message) => {
+                log(`收到消息: ${topic} - ${message.toString()}`, 'info');
+                messageCount++;
+            });
+
+            mqttClient.on('disconnect', () => {
+                log('连接断开', 'warning');
+                updateStatus('disconnected', '已断开');
+                isConnected = false;
+            });
+
+            mqttClient.on('offline', () => {
+                log('客户端离线', 'warning');
+            });
+
+            mqttClient.on('reconnect', () => {
+                log('重新连接', 'info');
+            });
+
+            mqttClient.on('end', () => {
+                log('连接结束', 'info');
+            });
+        }
+
+        function disconnect() {
+            if (mqttClient) {
+                log('正在断开连接...', 'info');
+                mqttClient.end(true);
+                mqttClient = null;
+            }
+            isConnected = false;
+            updateStatus('disconnected', '已断开');
+        }
+
+        function registerDevice() {
+            if (!isConnected || !mqttClient) {
+                log('请先连接MQTT服务器', 'warning');
+                return;
+            }
+
+            const clientId = document.getElementById('clientId').value;
+            const deviceName = document.getElementById('deviceName').value;
+            const installLocation = document.getElementById('installLocation').value;
+
+            const registerData = {
+                deviceId: clientId,
+                deviceName: deviceName,
+                installLocation: installLocation,
+                timestamp: new Date().toISOString(),
+                status: 'online',
+                type: 'lantern'
+            };
+
+            const topic = `lantern/${clientId}/register`;
+            const message = JSON.stringify(registerData);
+
+            log(`发送设备注册消息到: ${topic}`, 'info');
+            log(`注册数据: ${message}`, 'debug');
+
+            mqttClient.publish(topic, message, (err) => {
+                if (!err) {
+                    log('设备注册消息发送成功', 'success');
+                } else {
+                    log(`设备注册消息发送失败: ${err.message}`, 'error');
+                }
+            });
+        }
+
+        function sendStatus() {
+            if (!isConnected || !mqttClient) {
+                log('请先连接MQTT服务器', 'warning');
+                return;
+            }
+
+            const clientId = document.getElementById('clientId').value;
+
+            const statusData = {
+                deviceId: clientId,
+                timestamp: new Date().toISOString(),
+                power: true,
+                brightness: Math.floor(Math.random() * 100),
+                temperature: 20 + Math.floor(Math.random() * 20),
+                voltage: 220
+            };
+
+            const topic = `lantern/${clientId}/status`;
+            const message = JSON.stringify(statusData);
+
+            log(`发送设备状态消息到: ${topic}`, 'info');
+            log(`状态数据: ${message}`, 'debug');
+
+            mqttClient.publish(topic, message, (err) => {
+                if (!err) {
+                    log('设备状态消息发送成功', 'success');
+                } else {
+                    log(`设备状态消息发送失败: ${err.message}`, 'error');
+                }
+            });
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+            messageCount = 0;
+        }
+
+        // 页面关闭时清理
+        window.addEventListener('beforeunload', () => {
+            if (mqttClient) {
+                mqttClient.end(true);
+            }
+        });
+
+        // 初始化显示
+        updateDeviceInfo();
+        log('调试版设备模拟器已加载', 'info');
+    </script>
+</body>
+</html>

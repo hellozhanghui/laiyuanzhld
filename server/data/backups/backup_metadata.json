@@ -1,0 +1,72 @@
+[
+  {
+    "fileName": "laiyuanzhld_2025-12-19T18-00-00-022Z.db",
+    "path": "/Users/zh/Projects/laiyuanzhld/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-19T18-00-00-022Z.db",
+    "size": 3162112,
+    "timestamp": "2025-12-19T18:00:00.025Z",
+    "description": "定时自动备份"
+  },
+  {
+    "fileName": "laiyuanzhld_2025-12-16T18-00-00-031Z.db",
+    "path": "/root/project/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-16T18-00-00-031Z.db",
+    "size": 3133440,
+    "timestamp": "2025-12-16T18:00:00.049Z",
+    "description": "定时自动备份"
+  },
+  {
+    "fileName": "laiyuanzhld_2025-12-15T18-00-00-032Z.db",
+    "path": "/root/project/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-15T18-00-00-032Z.db",
+    "size": 3112960,
+    "timestamp": "2025-12-15T18:00:00.035Z",
+    "description": "定时自动备份"
+  },
+  {
+    "fileName": "laiyuanzhld_2025-12-14T18-00-00-034Z.db",
+    "path": "/root/project/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-14T18-00-00-034Z.db",
+    "size": 3084288,
+    "timestamp": "2025-12-14T18:00:00.037Z",
+    "description": "定时自动备份"
+  },
+  {
+    "fileName": "laiyuanzhld_2025-12-13T19-00-00-033Z.db",
+    "path": "/root/project/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-13T19-00-00-033Z.db",
+    "size": 3055616,
+    "timestamp": "2025-12-13T19:00:00.036Z",
+    "description": "周备份"
+  },
+  {
+    "fileName": "laiyuanzhld_2025-12-13T18-00-00-040Z.db",
+    "path": "/root/project/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-13T18-00-00-040Z.db",
+    "size": 3055616,
+    "timestamp": "2025-12-13T18:00:00.045Z",
+    "description": "定时自动备份"
+  },
+  {
+    "fileName": "laiyuanzhld_2025-12-12T18-00-00-038Z.db",
+    "path": "/root/project/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-12T18-00-00-038Z.db",
+    "size": 3022848,
+    "timestamp": "2025-12-12T18:00:00.041Z",
+    "description": "定时自动备份"
+  },
+  {
+    "fileName": "laiyuanzhld_2025-12-11T18-00-00-022Z.db",
+    "path": "/root/project/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-11T18-00-00-022Z.db",
+    "size": 2998272,
+    "timestamp": "2025-12-11T18:00:00.026Z",
+    "description": "定时自动备份"
+  },
+  {
+    "fileName": "laiyuanzhld_2025-12-10T18-00-00-028Z.db",
+    "path": "/root/project/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-10T18-00-00-028Z.db",
+    "size": 2969600,
+    "timestamp": "2025-12-10T18:00:00.041Z",
+    "description": "定时自动备份"
+  },
+  {
+    "fileName": "laiyuanzhld_2025-12-09T18-00-00-023Z.db",
+    "path": "/root/project/laiyuanzhld/server/data/backups/laiyuanzhld_2025-12-09T18-00-00-023Z.db",
+    "size": 2945024,
+    "timestamp": "2025-12-09T18:00:00.030Z",
+    "description": "定时自动备份"
+  }
+]

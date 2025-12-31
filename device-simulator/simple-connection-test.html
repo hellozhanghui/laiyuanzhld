@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MQTT连接测试</title>
+    <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover {
+            background: #0056b3;
+        }
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 MQTT连接测试工具</h1>
+
+        <div class="test-section">
+            <h3>1. 库检查</h3>
+            <button class="btn" onclick="checkLibrary()">检查MQTT.js库</button>
+            <div id="libraryStatus"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. 连接测试</h3>
+            <button class="btn" onclick="testWebSocketConnection()">测试WebSocket连接</button>
+            <button class="btn" onclick="testTCPConnection()">测试TCP连接</button>
+            <button class="btn" onclick="disconnect()">断开连接</button>
+            <div id="connectionStatus"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. 消息测试</h3>
+            <button class="btn" onclick="sendTestMessage()">发送测试消息</button>
+            <button class="btn" onclick="subscribeTest()">订阅测试</button>
+            <div id="messageStatus"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. 日志</h3>
+            <button class="btn" onclick="clearLog()">清空日志</button>
+            <div id="log" class="log">等待测试...</div>
+        </div>
+    </div>
+
+    <script>
+        let mqttClient = null;
+        let isConnected = false;
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.innerHTML = `<span style="color: #666;">[${time}]</span> ${message}`;
+            logDiv.appendChild(logEntry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function showStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        function checkLibrary() {
+            if (typeof mqtt === 'undefined') {
+                showStatus('libraryStatus', '❌ MQTT.js 库未加载', 'error');
+                log('MQTT.js 库未加载', 'error');
+            } else {
+                showStatus('libraryStatus', `✅ MQTT.js 库已加载，版本: ${mqtt.VERSION || '未知'}`, 'success');
+                log(`MQTT.js 库已加载，版本: ${mqtt.VERSION || '未知'}`, 'success');
+            }
+        }
+
+        function testWebSocketConnection() {
+            if (typeof mqtt === 'undefined') {
+                showStatus('connectionStatus', '❌ 请先检查MQTT.js库', 'error');
+                return;
+            }
+
+            log('开始WebSocket连接测试...', 'info');
+            showStatus('connectionStatus', '🔄 正在连接...', 'info');
+
+            const options = {
+                clientId: 'test_ws_' + Date.now(),
+                connectTimeout: 10000,
+                reconnectPeriod: 0,
+                keepalive: 60,
+                clean: true,
+                protocolVersion: 4,
+                protocol: 'ws',
+                wsOptions: {}
+            };
+
+            mqttClient = mqtt.connect('ws://220.195.5.245:9001', options);
+
+            mqttClient.on('connect', () => {
+                isConnected = true;
+                showStatus('connectionStatus', '✅ WebSocket连接成功', 'success');
+                log('WebSocket连接成功', 'success');
+            });
+
+            mqttClient.on('error', (error) => {
+                showStatus('connectionStatus', `❌ WebSocket连接失败: ${error.message}`, 'error');
+                log(`WebSocket连接失败: ${error.message}`, 'error');
+            });
+
+            mqttClient.on('close', () => {
+                isConnected = false;
+                showStatus('connectionStatus', '🔌 WebSocket连接已关闭', 'info');
+                log('WebSocket连接已关闭', 'info');
+            });
+
+            mqttClient.on('message', (topic, message) => {
+                log(`收到消息: ${topic} - ${message.toString()}`, 'success');
+            });
+        }
+
+        function testTCPConnection() {
+            if (typeof mqtt === 'undefined') {
+                showStatus('connectionStatus', '❌ 请先检查MQTT.js库', 'error');
+                return;
+            }
+
+            log('开始TCP连接测试（浏览器中会转换为WebSocket）...', 'info');
+            showStatus('connectionStatus', '🔄 正在连接...', 'info');
+
+            const options = {
+                clientId: 'test_tcp_' + Date.now(),
+                connectTimeout: 10000,
+                reconnectPeriod: 0,
+                keepalive: 60,
+                clean: true,
+                protocolVersion: 4,
+                protocol: 'ws',
+                wsOptions: {}
+            };
+
+            // 在浏览器中，TCP连接会自动转换为WebSocket
+            const wsUrl = 'mqtt://220.195.5.245:1883'.replace('mqtt://', 'ws://');
+            mqttClient = mqtt.connect(wsUrl, options);
+
+            mqttClient.on('connect', () => {
+                isConnected = true;
+                showStatus('connectionStatus', '✅ TCP连接成功（已转换为WebSocket）', 'success');
+                log('TCP连接成功（已转换为WebSocket）', 'success');
+            });
+
+            mqttClient.on('error', (error) => {
+                showStatus('connectionStatus', `❌ TCP连接失败: ${error.message}`, 'error');
+                log(`TCP连接失败: ${error.message}`, 'error');
+            });
+
+            mqttClient.on('close', () => {
+                isConnected = false;
+                showStatus('connectionStatus', '🔌 TCP连接已关闭', 'info');
+                log('TCP连接已关闭', 'info');
+            });
+
+            mqttClient.on('message', (topic, message) => {
+                log(`收到消息: ${topic} - ${message.toString()}`, 'success');
+            });
+        }
+
+        function disconnect() {
+            if (mqttClient) {
+                mqttClient.end();
+                mqttClient = null;
+                isConnected = false;
+                showStatus('connectionStatus', '🔌 连接已断开', 'info');
+                log('连接已断开', 'info');
+            }
+        }
+
+        function sendTestMessage() {
+            if (!isConnected || !mqttClient) {
+                showStatus('messageStatus', '❌ 请先连接MQTT服务器', 'error');
+                return;
+            }
+
+            const testTopic = 'test/connection/' + Date.now();
+            const testMessage = JSON.stringify({
+                message: 'Hello MQTT!',
+                timestamp: new Date().toISOString(),
+                clientId: 'test_client'
+            });
+
+            mqttClient.publish(testTopic, testMessage, (err) => {
+                if (!err) {
+                    showStatus('messageStatus', '✅ 测试消息发送成功', 'success');
+                    log(`测试消息发送成功: ${testTopic}`, 'success');
+                } else {
+                    showStatus('messageStatus', `❌ 消息发送失败: ${err.message}`, 'error');
+                    log(`消息发送失败: ${err.message}`, 'error');
+                }
+            });
+        }
+
+        function subscribeTest() {
+            if (!isConnected || !mqttClient) {
+                showStatus('messageStatus', '❌ 请先连接MQTT服务器', 'error');
+                return;
+            }
+
+            const testTopic = 'test/subscription/' + Date.now();
+            mqttClient.subscribe(testTopic, (err) => {
+                if (!err) {
+                    showStatus('messageStatus', '✅ 订阅成功', 'success');
+                    log(`订阅成功: ${testTopic}`, 'success');
+                } else {
+                    showStatus('messageStatus', `❌ 订阅失败: ${err.message}`, 'error');
+                    log(`订阅失败: ${err.message}`, 'error');
+                }
+            });
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '日志已清空';
+        }
+
+        // 页面加载时自动检查库
+        window.addEventListener('load', () => {
+            checkLibrary();
+        });
+    </script>
+</body>
+</html>

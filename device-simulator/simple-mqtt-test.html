@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简单MQTT连接测试</title>
+    <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .connected { background-color: #d4edda; color: #155724; }
+        .disconnected { background-color: #f8d7da; color: #721c24; }
+        .connecting { background-color: #fff3cd; color: #856404; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .log {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        input {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 简单MQTT连接测试</h1>
+
+        <div>
+            <label>MQTT服务器:</label>
+            <input type="text" id="brokerUrl" value="mqtt://220.195.5.245:1883">
+        </div>
+
+        <div>
+            <label>客户端ID:</label>
+            <input type="text" id="clientId" value="simple_test_001">
+        </div>
+
+        <div>
+            <button class="btn-primary" onclick="connect()">连接</button>
+            <button class="btn-danger" onclick="disconnect()">断开</button>
+            <button onclick="clearLog()">清空日志</button>
+        </div>
+
+        <div id="status" class="status disconnected">未连接</div>
+
+        <h3>📝 日志</h3>
+        <div id="log" class="log"></div>
+    </div>
+
+    <script>
+        let mqttClient = null;
+        let isConnected = false;
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            const typeIcon = {
+                'info': 'ℹ️',
+                'success': '✅',
+                'error': '❌',
+                'warning': '⚠️'
+            };
+
+            logDiv.innerHTML += `<div>[${time}] ${typeIcon[type]} ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function updateStatus(status, message) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${status}`;
+            statusDiv.textContent = message;
+        }
+
+        function connect() {
+            if (isConnected || mqttClient) {
+                log('已连接或正在连接中', 'warning');
+                return;
+            }
+
+            const brokerUrl = document.getElementById('brokerUrl').value;
+            const clientId = document.getElementById('clientId').value;
+
+            log(`开始连接到 ${brokerUrl}...`, 'info');
+            log(`客户端ID: ${clientId}`, 'info');
+            updateStatus('connecting', '连接中...');
+
+            // 使用最简单的配置
+            const options = {
+                clientId: clientId,
+                connectTimeout: 10000,
+                reconnectPeriod: 0,
+                keepalive: 60,
+                clean: true
+            };
+
+            log(`连接选项: ${JSON.stringify(options)}`, 'info');
+
+            try {
+                mqttClient = mqtt.connect(brokerUrl, options);
+
+                mqttClient.on('connect', () => {
+                    isConnected = true;
+                    updateStatus('connected', '已连接');
+                    log('MQTT连接成功！', 'success');
+
+                    // 订阅测试主题
+                    const testTopic = `test/${clientId}`;
+                    mqttClient.subscribe(testTopic, (err) => {
+                        if (!err) {
+                            log(`订阅成功: ${testTopic}`, 'success');
+                        } else {
+                            log(`订阅失败: ${err.message}`, 'error');
+                        }
+                    });
+                });
+
+                mqttClient.on('error', (error) => {
+                    log(`连接错误: ${error.message}`, 'error');
+                    log(`错误类型: ${error.type}`, 'error');
+                    log(`错误代码: ${error.code}`, 'error');
+                    updateStatus('disconnected', '连接错误');
+                    isConnected = false;
+                });
+
+                mqttClient.on('close', () => {
+                    log('连接关闭', 'warning');
+                    updateStatus('disconnected', '已断开');
+                    isConnected = false;
+                });
+
+                mqttClient.on('message', (topic, message) => {
+                    log(`收到消息: ${topic} - ${message.toString()}`, 'info');
+                });
+
+                mqttClient.on('disconnect', () => {
+                    log('连接断开', 'warning');
+                    updateStatus('disconnected', '已断开');
+                    isConnected = false;
+                });
+
+                mqttClient.on('offline', () => {
+                    log('客户端离线', 'warning');
+                });
+
+                mqttClient.on('reconnect', () => {
+                    log('重新连接', 'info');
+                });
+
+            } catch (error) {
+                log(`创建连接时出错: ${error.message}`, 'error');
+                updateStatus('disconnected', '连接失败');
+            }
+        }
+
+        function disconnect() {
+            if (mqttClient) {
+                log('正在断开连接...', 'info');
+                mqttClient.end(true);
+                mqttClient = null;
+            }
+            isConnected = false;
+            updateStatus('disconnected', '已断开');
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // 页面关闭时清理
+        window.addEventListener('beforeunload', () => {
+            if (mqttClient) {
+                mqttClient.end(true);
+            }
+        });
+
+        log('简单MQTT测试工具已加载', 'info');
+        log('使用MQTT.js版本: 4.3.7', 'info');
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,16 @@
+JWT_SECRET=your-super-secret-jwt-key-for-development-and-testing-only
+PORT=3005
+CORS_ALLOW_ORIGINS=
+
+# MQTT配置
+MQTT_BROKER_URL=mqtt://220.195.5.245:1883
+MQTT_USERNAME=admin
+MQTT_PASSWORD=password
+MQTT_CLIENT_ID=lantern_service
+
+# 是否启用内置MQTT模拟器（1启用，0关闭）
+ENABLE_MQTT_SIMULATOR=1
+
+# 开启保留消息与QoS，确保设备开关状态可恢复
+MQTT_RETAIN=1
+MQTT_QOS=1
